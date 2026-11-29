@@ -1,0 +1,72 @@
+package app.morphe.extension.yahoofantasy.settings;
+
+import android.content.Context;
+import android.os.Bundle;
+import android.preference.PreferenceCategory;
+import android.preference.PreferenceFragment;
+import android.preference.PreferenceScreen;
+import android.preference.SwitchPreference;
+
+import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.settings.BooleanSetting;
+
+/**
+ * The Morphe settings of Yahoo Fantasy Sports.
+ */
+@SuppressWarnings("deprecation")
+public class YahooPreferenceFragment extends PreferenceFragment {
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        try {
+            Context context = getContext();
+            PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(context);
+            setPreferenceScreen(screen);
+
+            PreferenceCategory ads = category(context, screen, "Ads");
+            ads.addPreference(switchFor(context, "Hide ads", "Hides ads, including video ads.",
+                    Settings.HIDE_ADS));
+
+            PreferenceCategory sports = category(context, screen, "Sports");
+            sports.addPreference(switchFor(context, "Hide NFL",
+                    "Hides football leagues and teams from the app.", Settings.HIDE_NFL));
+            sports.addPreference(switchFor(context, "Hide college football",
+                    "Hides college football from the app.", Settings.HIDE_NCAAF));
+            sports.addPreference(switchFor(context, "Hide MLB",
+                    "Hides baseball leagues and teams from the app.", Settings.HIDE_MLB));
+            sports.addPreference(switchFor(context, "Hide NBA",
+                    "Hides basketball leagues and teams from the app.", Settings.HIDE_NBA));
+            sports.addPreference(switchFor(context, "Hide NHL",
+                    "Hides hockey leagues and teams from the app.", Settings.HIDE_NHL));
+
+            PreferenceCategory home = category(context, screen, "Home");
+            home.addPreference(switchFor(context, "Hide promo banners",
+                    "Removes the promotional banners at the top of the home screen.",
+                    Settings.HIDE_PROMO_BANNERS));
+        } catch (Exception ex) {
+            Logger.printException(() -> "YahooPreferenceFragment failure", ex);
+        }
+    }
+
+    private static PreferenceCategory category(Context context, PreferenceScreen screen, String title) {
+        PreferenceCategory category = new PreferenceCategory(context);
+        category.setTitle(title);
+        screen.addPreference(category);
+        return category;
+    }
+
+    private static SwitchPreference switchFor(Context context, String title, String summary, BooleanSetting setting) {
+        SwitchPreference pref = new SwitchPreference(context);
+        pref.setTitle(title);
+        pref.setSummary(summary);
+        pref.setKey(setting.key);
+        pref.setPersistent(false);
+        pref.setChecked(setting.get());
+        pref.setOnPreferenceChangeListener((preference, value) -> {
+            setting.save((Boolean) value);
+            return true;
+        });
+        return pref;
+    }
+}

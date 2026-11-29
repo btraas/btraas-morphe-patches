@@ -143,8 +143,7 @@ fun setOrGetFallbackPackageName(fallbackPackageName: String): String {
 /**
  * Selectively changes usage of Context.getPackageName() to the original package name.
  */
-@Suppress("SameParameterValue")
-private fun applyGetPackageName(oldPackageName: String, classToChange: String) {
+internal fun applyGetPackageName(oldPackageName: String, classToChange: String) {
     val filter = methodCall(
         opcode = Opcode.INVOKE_VIRTUAL,
         smali = "Landroid/content/Context;->getPackageName()Ljava/lang/String;"
