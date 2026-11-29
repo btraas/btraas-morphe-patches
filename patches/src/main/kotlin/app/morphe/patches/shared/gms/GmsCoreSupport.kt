@@ -8,17 +8,21 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.returnEarly
-import app.morphe.patches.mfp.misc.gms.Constants.ACTIONS
-import app.morphe.patches.mfp.misc.gms.Constants.AUTHORITIES
-import app.morphe.patches.mfp.misc.gms.Constants.PERMISSIONS
-import app.morphe.patches.mfp.misc.gms.GooglePlayServicesAvailableFingerprint
-import app.morphe.patches.mfp.misc.gms.GooglePlayUtilityFingerprint
-import app.morphe.patches.mfp.misc.gms.ServiceCheckFingerprint
+import app.morphe.patches.shared.gms.Constants.ACTIONS
+import app.morphe.patches.shared.gms.Constants.AUTHORITIES
+import app.morphe.patches.shared.gms.Constants.PERMISSIONS
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
+
+/** GoogleApiAvailability.isGooglePlayServicesAvailable(Context, int), an instance method. */
+internal object GooglePlayServicesAvailableFingerprint : Fingerprint(
+    returnType = "I",
+    parameters = listOf("Landroid/content/Context;", "I"),
+    filters = listOf(string("MetadataValueReader"), string("This should never happen.")),
+)
 
 /**
  * GooglePlayServicesUtil.isGooglePlayServicesAvailable(Context, int): the static check that logs
