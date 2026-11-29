@@ -5,6 +5,7 @@ import static java.lang.Boolean.TRUE;
 
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.settings.StringSetting;
 
 public class Settings extends BaseSettings {
     // Ads
@@ -19,4 +20,12 @@ public class Settings extends BaseSettings {
 
     // Home
     public static final BooleanSetting HIDE_PROMO_BANNERS = new BooleanSetting("morphe_yahoofantasy_hide_promo_banners", FALSE);
+
+    // League
+    public static final BooleanSetting DISABLE_LEAGUE_TAB_SWIPE = new BooleanSetting("morphe_yahoofantasy_disable_league_tab_swipe", TRUE);
+
+    // Players
+    public static final BooleanSetting REMEMBER_PLAYERS_FILTERS = new BooleanSetting("morphe_yahoofantasy_remember_players_filters", TRUE);
+    /** The last filters of the Players tab, by sport, as JSON. */
+    public static final StringSetting PLAYERS_FILTERS = new StringSetting("morphe_yahoofantasy_players_filters", "{}");
 }

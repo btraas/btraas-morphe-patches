@@ -36,6 +36,8 @@ PATCHES = [
     "Hide ads",
     "Hide sports",
     "Customize home screen",
+    "Remember Players filters",
+    "Disable league tab swiping",
     "GmsCore support",
     "Support cloned app sign-in",
     "Custom app name",
@@ -59,6 +61,12 @@ EXPECTED_METHODS = [
      "Hide sports: notification payload (HideSportsPatch.PAYLOAD_CLASS)"),
     ("Lkotlinx/collections/immutable/a;", "e", "(Ljava/lang/Iterable;)Lkotlinx/collections/immutable/e;",
      "Hide sports: rebuilds the Scores and news lists (HideSportsPatch.filterPersistentList)"),
+    ("Lcom/yahoo/mobile/client/android/fantasyfootball/data/FilterSearchDefaultStatFilter;", "<init>",
+     "(Lcom/yahoo/mobile/client/android/fantasyfootball/ui/StatFilter;)V",
+     "Remember Players filters: restores the stats filter (PlayersFiltersPatch.SIMPLE_STAT_FILTER)"),
+    ("Lcom/yahoo/mobile/client/android/fantasyfootball/data/model/LeagueSettings;", "getSport",
+     "()Lcom/yahoo/mobile/client/android/fantasyfootball/data/model/enums/Sport;",
+     "Remember Players filters: the league's sport (PlayersFiltersPatch.sport)"),
 ]
 
 # Bottom tabs visited on a signed-in device.

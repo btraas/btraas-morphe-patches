@@ -12,6 +12,8 @@ import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.yahoofantasy.patches.HideAdsPatch;
 import app.morphe.extension.yahoofantasy.patches.HideSportsPatch;
 import app.morphe.extension.yahoofantasy.patches.HomeItemsPatch;
+import app.morphe.extension.yahoofantasy.patches.LeagueTabSwipePatch;
+import app.morphe.extension.yahoofantasy.patches.PlayersFiltersPatch;
 
 /**
  * The Morphe settings of Yahoo Fantasy Sports.
@@ -42,6 +44,22 @@ public class YahooPreferenceFragment extends PreferenceFragment {
                 home.addPreference(switchFor(context, "Hide promo banners",
                         "Removes the promotional banners at the top of the home screen.",
                         Settings.HIDE_PROMO_BANNERS));
+            }
+
+            if (LeagueTabSwipePatch.isPatchIncluded()) {
+                PreferenceCategory league = category(context, screen, "League");
+                league.addPreference(switchFor(context, "Disable tab swiping",
+                        "Swiping no longer moves between the Team, Standings, Players and League tabs, "
+                                + "so wide tables scroll sideways. Tap a tab to open it.",
+                        Settings.DISABLE_LEAGUE_TAB_SWIPE));
+            }
+
+            if (PlayersFiltersPatch.isPatchIncluded()) {
+                PreferenceCategory players = category(context, screen, "Players");
+                players.addPreference(switchFor(context, "Remember filters",
+                        "Opens the Players tab with the filters you last used for that sport. "
+                                + "Reset filters goes back to the app's defaults.",
+                        Settings.REMEMBER_PLAYERS_FILTERS));
             }
         } catch (Exception ex) {
             Logger.printException(() -> "YahooPreferenceFragment failure", ex);
