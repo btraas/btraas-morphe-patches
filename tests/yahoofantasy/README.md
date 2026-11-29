@@ -7,7 +7,10 @@ need changes.
 
 1. Morphe CLI (`morphe-desktop-*-all.jar` from
    [MorpheApp/morphe-cli](https://github.com/MorpheApp/morphe-cli/releases)) and Java 21 or newer.
-2. The Android SDK build tools (for `dexdump`), and `adb` for the device check.
+2. The Android SDK build tools (for `dexdump`), and `adb` for the device check. For an
+   emulator, use a release system image such as `android-34`, not a preview such as
+   `android-UpsideDownCake`. microG's screens crash on preview images, so Google sign-in
+   cannot work there.
 3. Copy `config.example.json` to `config.local.json` and fill it in. It is ignored by git.
    The keystore is only needed for `--device`. Use the same one every time: reinstalling with
    another key erases the app's data, including the sign-in.
