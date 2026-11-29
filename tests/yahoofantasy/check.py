@@ -36,6 +36,7 @@ PATCHES = [
     "Hide ads",
     "Hide sports",
     "Customize home screen",
+    "Classic players list",
     "Remember Players filters",
     "Disable league tab swiping",
     "GmsCore support",

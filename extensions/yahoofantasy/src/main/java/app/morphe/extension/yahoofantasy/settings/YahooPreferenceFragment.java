@@ -11,6 +11,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.yahoofantasy.patches.HideAdsPatch;
 import app.morphe.extension.yahoofantasy.patches.HideSportsPatch;
+import app.morphe.extension.yahoofantasy.patches.ClassicPlayersListPatch;
 import app.morphe.extension.yahoofantasy.patches.HomeItemsPatch;
 import app.morphe.extension.yahoofantasy.patches.LeagueTabSwipePatch;
 import app.morphe.extension.yahoofantasy.patches.PlayersFiltersPatch;
@@ -54,15 +55,26 @@ public class YahooPreferenceFragment extends PreferenceFragment {
                         Settings.DISABLE_LEAGUE_TAB_SWIPE));
             }
 
-            if (PlayersFiltersPatch.isPatchIncluded()) {
-                PreferenceCategory players = category(context, screen, "Players");
-                players.addPreference(switchFor(context, "Remember filters",
-                        "Opens the Players tab with the filters you last used for that sport. "
-                                + "Reset filters goes back to the app's defaults.",
-                        Settings.REMEMBER_PLAYERS_FILTERS));
+            if (ClassicPlayersListPatch.isPatchIncluded() || PlayersFiltersPatch.isPatchIncluded()) {
+                addPlayersSwitches(category(context, screen, "Players"), context);
             }
         } catch (Exception ex) {
             Logger.printException(() -> "YahooPreferenceFragment failure", ex);
+        }
+    }
+
+    private static void addPlayersSwitches(PreferenceCategory players, Context context) {
+        if (ClassicPlayersListPatch.isPatchIncluded()) {
+            players.addPreference(switchFor(context, "Classic players list",
+                    "Shows the Players tab from before May 2026, with Top Available Players. "
+                            + "Takes effect when you next open a league.",
+                    Settings.CLASSIC_PLAYERS_LIST));
+        }
+        if (PlayersFiltersPatch.isPatchIncluded()) {
+            players.addPreference(switchFor(context, "Remember filters",
+                    "Opens the Players tab with the filters you last used for that sport. "
+                            + "Reset filters goes back to the app's defaults.",
+                    Settings.REMEMBER_PLAYERS_FILTERS));
         }
     }
 

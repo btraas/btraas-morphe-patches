@@ -25,6 +25,7 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting DISABLE_LEAGUE_TAB_SWIPE = new BooleanSetting("morphe_yahoofantasy_disable_league_tab_swipe", TRUE);
 
     // Players
+    public static final BooleanSetting CLASSIC_PLAYERS_LIST = new BooleanSetting("morphe_yahoofantasy_classic_players_list", TRUE);
     public static final BooleanSetting REMEMBER_PLAYERS_FILTERS = new BooleanSetting("morphe_yahoofantasy_remember_players_filters", TRUE);
     /** The last filters of the Players tab, by sport, as JSON. */
     public static final StringSetting PLAYERS_FILTERS = new StringSetting("morphe_yahoofantasy_players_filters", "{}");

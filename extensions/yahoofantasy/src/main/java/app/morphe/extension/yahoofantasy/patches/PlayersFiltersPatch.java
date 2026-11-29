@@ -17,7 +17,8 @@ import app.morphe.extension.yahoofantasy.settings.Settings;
 
 /**
  * Remembers the filters of the Players tab (status, stats and position) for each sport, and starts
- * the tab with them instead of the app's defaults.
+ * the tab with them instead of the app's defaults. Works with both the redesigned tab and the
+ * classic players list.
  */
 @SuppressWarnings({"unused", "unchecked", "rawtypes"})
 public final class PlayersFiltersPatch {
@@ -36,6 +37,14 @@ public final class PlayersFiltersPatch {
     private static final String STAT_FILTER = PACKAGE + "ui.StatFilter";
     /** A stat filter that is only a StatFilter, such as "Last 14 Days (average)". */
     private static final String SIMPLE_STAT_FILTER = PACKAGE + "data.FilterSearchDefaultStatFilter";
+
+    private static final String ALL_AVAILABLE = "ALL_AVAILABLE";
+    private static final String WATCHLIST = "WATCHLIST";
+
+    // The order of the names in classicDefaultFlags.
+    private static final int FLAG_STATUS = 0;
+    private static final int FLAG_POSITION = 2;
+    private static final int FLAG_STAT = 3;
 
     private static final String KEY_STATUS = "status";
     private static final String KEY_STAT = "stat";
@@ -103,36 +112,111 @@ public final class PlayersFiltersPatch {
      */
     public static void onFiltersChanged(Object filters, Object screenData) {
         try {
-            if (!Settings.REMEMBER_PLAYERS_FILTERS.get() || filters == null || screenData == null) return;
-            String sport = sport(fieldOfType(screenData, LEAGUE_SETTINGS));
-            if (sport == null) return;
-
-            JSONObject sportFilters = new JSONObject();
-            Object status = fieldOfType(filters, STATUS_FILTER);
-            if (status instanceof Enum) sportFilters.put(KEY_STATUS, ((Enum) status).name());
-
-            // Filters for a single week of football are not kept: next week they would be stale.
-            Object statFilter = fieldOfType(filters, DISPLAY_STAT_FILTER);
-            if (statFilter != null && statFilter.getClass().getName().equals(SIMPLE_STAT_FILTER)) {
-                Object stat = fieldOfType(statFilter, STAT_FILTER);
-                if (stat instanceof Enum) sportFilters.put(KEY_STAT, ((Enum) stat).name());
-            }
-
-            Object position = fieldOfType(filters, PLAYER_FILTER);
-            if (position instanceof Serializable) {
-                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
-                    out.writeObject(position);
-                }
-                sportFilters.put(KEY_POSITION, Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP));
-            }
-
-            JSONObject all = all();
-            all.put(sport, sportFilters);
-            Settings.PLAYERS_FILTERS.save(all.toString());
+            if (filters == null || screenData == null) return;
+            remember(fieldOfType(screenData, LEAGUE_SETTINGS), fieldOfType(filters, STATUS_FILTER),
+                    fieldOfType(filters, DISPLAY_STAT_FILTER), fieldOfType(filters, PLAYER_FILTER));
         } catch (Exception ex) {
             Logger.printException(() -> "onFiltersChanged failure", ex);
         }
+    }
+
+    /**
+     * Injection point. Called each time the classic players list loads a page of players, with its
+     * current filters.
+     */
+    public static void onClassicFiltersLoad(Object presenter, Object leagueSettings) {
+        try {
+            Object status = fieldOfType(presenter, STATUS_FILTER);
+            // The watchlist is a list of its own, not a filter to keep.
+            if (status instanceof Enum && ((Enum) status).name().equals(WATCHLIST)) status = null;
+            remember(leagueSettings, status, fieldOfType(presenter, DISPLAY_STAT_FILTER),
+                    fieldOfType(presenter, PLAYER_FILTER));
+        } catch (Exception ex) {
+            Logger.printException(() -> "onClassicFiltersLoad failure", ex);
+        }
+    }
+
+    /**
+     * Injection point. Called with the classic players list's default stats filter when it opens.
+     * Also sets its status filter, unless it opened on another list, such as the watchlist.
+     *
+     * @return The stats filter to use.
+     */
+    public static Object classicDefaults(Object statFilter, Object leagueSettings, Object presenter) {
+        try {
+            Field statusField = instanceField(presenter, STATUS_FILTER);
+            Object status = statusField == null ? null : statusField.get(presenter);
+            if (status instanceof Enum && ((Enum) status).name().equals(ALL_AVAILABLE)) {
+                Object restored = defaultStatus(status, leagueSettings);
+                if (restored != status) {
+                    statusField.set(presenter, restored);
+                    markFiltered(presenter, FLAG_STATUS);
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "classicDefaults failure", ex);
+        }
+        Object restored = defaultStatFilter(statFilter, leagueSettings);
+        if (restored != statFilter) markFiltered(presenter, FLAG_STAT);
+        return restored;
+    }
+
+    /**
+     * Injection point. Called with the classic players list's default position filter when it opens.
+     */
+    public static Object classicDefaultPosition(Object position, Object leagueSettings, Object presenter) {
+        Object restored = defaultPosition(position, leagueSettings);
+        if (restored != position) markFiltered(presenter, FLAG_POSITION);
+        return restored;
+    }
+
+    /**
+     * The names of the classic players list's flags that say a filter is still the default, for
+     * the status, team, position and stats filters, separated by commas. The filter buttons show a
+     * filter as applied only when its flag is false.
+     */
+    private static String classicDefaultFlags() {
+        return null; // Modified during patching.
+    }
+
+    private static void markFiltered(Object presenter, int flag) {
+        try {
+            String[] names = classicDefaultFlags().split(",");
+            Field field = presenter.getClass().getDeclaredField(names[flag]);
+            field.setAccessible(true);
+            field.setBoolean(presenter, false);
+        } catch (Exception ex) {
+            Logger.printException(() -> "markFiltered failure", ex);
+        }
+    }
+
+    private static void remember(Object leagueSettings, Object status, Object statFilter, Object position)
+            throws Exception {
+        if (!Settings.REMEMBER_PLAYERS_FILTERS.get()) return;
+        String sport = sport(leagueSettings);
+        if (sport == null) return;
+
+        JSONObject sportFilters = new JSONObject();
+        if (status instanceof Enum) sportFilters.put(KEY_STATUS, ((Enum) status).name());
+
+        // Filters for a single week of football are not kept: next week they would be stale.
+        if (statFilter != null && statFilter.getClass().getName().equals(SIMPLE_STAT_FILTER)) {
+            Object stat = fieldOfType(statFilter, STAT_FILTER);
+            if (stat instanceof Enum) sportFilters.put(KEY_STAT, ((Enum) stat).name());
+        }
+
+        if (position instanceof Serializable) {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
+                out.writeObject(position);
+            }
+            sportFilters.put(KEY_POSITION, Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP));
+        }
+
+        JSONObject all = all();
+        if (sportFilters.toString().equals(String.valueOf(all.optJSONObject(sport)))) return;
+        all.put(sport, sportFilters);
+        Settings.PLAYERS_FILTERS.save(all.toString());
     }
 
     /**
@@ -176,12 +260,18 @@ public final class PlayersFiltersPatch {
 
     /** The value of the object's first instance field whose type is, or extends, the named class. */
     private static Object fieldOfType(Object object, String className) throws Exception {
+        Field field = instanceField(object, className);
+        return field == null ? null : field.get(object);
+    }
+
+    /** The object's first instance field whose type is, or extends, the named class. */
+    private static Field instanceField(Object object, String className) throws Exception {
         Class<?> type = Class.forName(className, false, object.getClass().getClassLoader());
         for (Class<?> c = object.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
             for (Field field : c.getDeclaredFields()) {
                 if (Modifier.isStatic(field.getModifiers()) || !type.isAssignableFrom(field.getType())) continue;
                 field.setAccessible(true);
-                return field.get(object);
+                return field;
             }
         }
         return null;
