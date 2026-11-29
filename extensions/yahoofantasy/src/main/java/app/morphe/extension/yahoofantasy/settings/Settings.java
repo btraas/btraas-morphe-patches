@@ -20,6 +20,7 @@ public class Settings extends BaseSettings {
 
     // Home
     public static final BooleanSetting HIDE_PROMO_BANNERS = new BooleanSetting("morphe_yahoofantasy_hide_promo_banners", FALSE);
+    public static final BooleanSetting HIDE_SHOP_BUTTON = new BooleanSetting("morphe_yahoofantasy_hide_shop_button", FALSE);
 
     // League
     public static final BooleanSetting DISABLE_LEAGUE_TAB_SWIPE = new BooleanSetting("morphe_yahoofantasy_disable_league_tab_swipe", TRUE);

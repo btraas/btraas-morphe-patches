@@ -45,6 +45,10 @@ public class YahooPreferenceFragment extends PreferenceFragment {
                 home.addPreference(switchFor(context, "Hide promo banners",
                         "Removes the promotional banners at the top of the home screen.",
                         Settings.HIDE_PROMO_BANNERS));
+                home.addPreference(switchFor(context, "Hide shop button",
+                        "Removes the coin balance next to your profile picture at the top of the "
+                                + "screen, which opens the shop.",
+                        Settings.HIDE_SHOP_BUTTON));
             }
 
             if (LeagueTabSwipePatch.isPatchIncluded()) {

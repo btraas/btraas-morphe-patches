@@ -29,6 +29,14 @@ public final class HomeItemsPatch {
     };
 
     /**
+     * Injection point. Called with the coin balance shown next to the profile picture at the top
+     * of the screen, which opens the shop. Without a balance only the picture is shown.
+     */
+    public static String coinBalance(String balance) {
+        return Settings.HIDE_SHOP_BUTTON.get() ? null : balance;
+    }
+
+    /**
      * Injection point. Called with the list of items the home screen is about to show.
      */
     public static void filterItems(List<Object> items) {
