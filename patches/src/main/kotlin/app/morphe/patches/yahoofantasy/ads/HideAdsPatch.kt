@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.yahoofantasy.misc.settings.settingsPatch
 import app.morphe.patches.yahoofantasy.shared.Constants.COMPATIBILITY_YAHOO_FANTASY
+import app.morphe.util.setExtensionIsPatchIncluded
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/yahoofantasy/patches/HideAdsPatch;"
 
@@ -45,5 +46,7 @@ val hideAdsPatch = bytecodePatch(
                 """
             )
         }
+
+        setExtensionIsPatchIncluded(EXTENSION_CLASS)
     }
 }

@@ -9,6 +9,9 @@ import android.preference.SwitchPreference;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.yahoofantasy.patches.HideAdsPatch;
+import app.morphe.extension.yahoofantasy.patches.HideSportsPatch;
+import app.morphe.extension.yahoofantasy.patches.HomeItemsPatch;
 
 /**
  * The Morphe settings of Yahoo Fantasy Sports.
@@ -24,29 +27,38 @@ public class YahooPreferenceFragment extends PreferenceFragment {
             PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(context);
             setPreferenceScreen(screen);
 
-            PreferenceCategory ads = category(context, screen, "Ads");
-            ads.addPreference(switchFor(context, "Hide ads", "Hides ads, including video ads.",
-                    Settings.HIDE_ADS));
+            if (HideAdsPatch.isPatchIncluded()) {
+                PreferenceCategory ads = category(context, screen, "Ads");
+                ads.addPreference(switchFor(context, "Hide ads", "Hides ads, including video ads.",
+                        Settings.HIDE_ADS));
+            }
 
-            PreferenceCategory sports = category(context, screen, "Sports");
-            sports.addPreference(switchFor(context, "Hide NFL",
-                    "Hides football leagues and teams from the app.", Settings.HIDE_NFL));
-            sports.addPreference(switchFor(context, "Hide college football",
-                    "Hides college football from the app.", Settings.HIDE_NCAAF));
-            sports.addPreference(switchFor(context, "Hide MLB",
-                    "Hides baseball leagues and teams from the app.", Settings.HIDE_MLB));
-            sports.addPreference(switchFor(context, "Hide NBA",
-                    "Hides basketball leagues and teams from the app.", Settings.HIDE_NBA));
-            sports.addPreference(switchFor(context, "Hide NHL",
-                    "Hides hockey leagues and teams from the app.", Settings.HIDE_NHL));
+            if (HideSportsPatch.isPatchIncluded()) {
+                addSportSwitches(category(context, screen, "Sports"), context);
+            }
 
-            PreferenceCategory home = category(context, screen, "Home");
-            home.addPreference(switchFor(context, "Hide promo banners",
-                    "Removes the promotional banners at the top of the home screen.",
-                    Settings.HIDE_PROMO_BANNERS));
+            if (HomeItemsPatch.isPatchIncluded()) {
+                PreferenceCategory home = category(context, screen, "Home");
+                home.addPreference(switchFor(context, "Hide promo banners",
+                        "Removes the promotional banners at the top of the home screen.",
+                        Settings.HIDE_PROMO_BANNERS));
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "YahooPreferenceFragment failure", ex);
         }
+    }
+
+    private static void addSportSwitches(PreferenceCategory sports, Context context) {
+        sports.addPreference(switchFor(context, "Hide NFL",
+                "Hides football leagues and teams from the app.", Settings.HIDE_NFL));
+        sports.addPreference(switchFor(context, "Hide college football",
+                "Hides college football from the app.", Settings.HIDE_NCAAF));
+        sports.addPreference(switchFor(context, "Hide MLB",
+                "Hides baseball leagues and teams from the app.", Settings.HIDE_MLB));
+        sports.addPreference(switchFor(context, "Hide NBA",
+                "Hides basketball leagues and teams from the app.", Settings.HIDE_NBA));
+        sports.addPreference(switchFor(context, "Hide NHL",
+                "Hides hockey leagues and teams from the app.", Settings.HIDE_NHL));
     }
 
     private static PreferenceCategory category(Context context, PreferenceScreen screen, String title) {

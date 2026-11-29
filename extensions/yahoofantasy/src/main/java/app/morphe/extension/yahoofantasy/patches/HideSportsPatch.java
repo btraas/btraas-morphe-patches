@@ -14,6 +14,13 @@ import app.morphe.extension.yahoofantasy.settings.Settings;
  */
 @SuppressWarnings("unused")
 public final class HideSportsPatch {
+    /**
+     * @return If this patch was included during patching.
+     */
+    public static boolean isPatchIncluded() {
+        return false; // Modified during patching.
+    }
+
     private static final Pattern NFL = Pattern.compile("\\b(nfl|football|best ?ball)\\b");
     private static final Pattern NCAAF = Pattern.compile("\\b(ncaaf|cfb|college football)\\b");
     private static final Pattern MLB = Pattern.compile("\\b(mlb|baseball)\\b");

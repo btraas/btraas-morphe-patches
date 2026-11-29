@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.morphe.patches.yahoofantasy.misc.settings.settingsPatch
 import app.morphe.patches.yahoofantasy.shared.Constants.COMPATIBILITY_YAHOO_FANTASY
+import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -170,5 +171,7 @@ val hideSportsPatch = bytecodePatch(
                 nop
             """
         )
+
+        setExtensionIsPatchIncluded(EXTENSION_CLASS)
     }
 }

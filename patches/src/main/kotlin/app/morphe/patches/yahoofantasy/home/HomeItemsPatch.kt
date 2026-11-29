@@ -7,6 +7,7 @@ import app.morphe.patcher.string
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patches.yahoofantasy.misc.settings.settingsPatch
 import app.morphe.patches.yahoofantasy.shared.Constants.COMPATIBILITY_YAHOO_FANTASY
+import app.morphe.util.setExtensionIsPatchIncluded
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/yahoofantasy/patches/HomeItemsPatch;"
 
@@ -41,5 +42,7 @@ val homeItemsPatch = bytecodePatch(
             0,
             "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->filterItems(Ljava/util/List;)V"
         )
+
+        setExtensionIsPatchIncluded(EXTENSION_CLASS)
     }
 }

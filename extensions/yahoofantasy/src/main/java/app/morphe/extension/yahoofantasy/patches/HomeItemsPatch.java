@@ -14,6 +14,13 @@ import app.morphe.extension.yahoofantasy.settings.Settings;
  */
 @SuppressWarnings("unused")
 public final class HomeItemsPatch {
+    /**
+     * @return If this patch was included during patching.
+     */
+    public static boolean isPatchIncluded() {
+        return false; // Modified during patching.
+    }
+
     /** Keys of the promo banners: the banner row and the Fantasy Plus card. */
     private static final String[] PROMO_BANNER_KEYS = {
             "MerchandisingBanner",
