@@ -1,10 +1,7 @@
 package app.morphe.extension.mfp.patches;
 
 import android.app.Activity;
-import android.content.Context;
-import android.content.Intent;
 import android.content.res.Configuration;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -64,7 +61,6 @@ public final class ClassicDashboard {
     private final int brandQuaternary = 0xFFEB3762;
     private final int carbColor = 0xFF2BB9B0;
     private final int fatColor;
-    private final int proteinColor = 0xFFFEB13D;
     private final int exerciseColor = 0xFFFA9B31;
     private final int textPrimary;
     private final int textSecondary;
@@ -89,6 +85,8 @@ public final class ClassicDashboard {
     }
 
     private static final int TAG_KEY = 0x7E0FDA5B;
+    /** How often the tab and the shown values are checked while the main screen is in the foreground. */
+    private static final long REFRESH_MILLIS = 500;
 
     /** Adds the classic dashboard to the main screen. Called when the main screen starts. */
     public static void attach(Activity activity) {
@@ -179,7 +177,8 @@ public final class ClassicDashboard {
         scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> onScrolled(y));
 
         root.getViewTreeObserver().addOnGlobalLayoutListener(this::fitBetweenBars);
-        handler.post(refresh);
+        // Reload when the screen comes back: food and exercise are logged on other screens.
+        new ScreenLoop(activity, REFRESH_MILLIS, this::refresh, data::invalidate).start();
     }
 
     /** Below the status bar, above the tab bar, and only while the Today tab is selected. */
@@ -247,35 +246,30 @@ public final class ClassicDashboard {
         return null;
     }
 
-    private final Runnable refresh = new Runnable() {
-        @Override
-        public void run() {
-            if (activity.isDestroyed()) return;
-            try {
-                boolean show = enabled() && data.isTodayTabSelected();
-                if (show != (root.getVisibility() == View.VISIBLE)) {
-                    root.setVisibility(show ? View.VISIBLE : View.GONE);
-                    if (show) {
-                        lastRendered = null;
-                        data.invalidate();
-                    }
+    private void refresh() {
+        try {
+            boolean show = enabled() && data.isTodayTabSelected();
+            if (show != (root.getVisibility() == View.VISIBLE)) {
+                root.setVisibility(show ? View.VISIBLE : View.GONE);
+                if (show) {
+                    lastRendered = null;
+                    data.invalidate();
                 }
-                // The app sets its own color again when the tab changes.
-                paintStatusBar(show);
-                if (show && activity.hasWindowFocus()) {
-                    data.update();
-                    String snapshot = data.snapshot() + editMode;
-                    if (!snapshot.equals(lastRendered)) {
-                        lastRendered = snapshot;
-                        render();
-                    }
-                }
-            } catch (Exception ex) {
-                Logger.printException(() -> "ClassicDashboard refresh failure", ex);
             }
-            handler.postDelayed(this, 500);
+            // The app sets its own color again when the tab changes.
+            paintStatusBar(show);
+            if (show && activity.hasWindowFocus()) {
+                data.update();
+                String snapshot = data.snapshot() + editMode;
+                if (!snapshot.equals(lastRendered)) {
+                    lastRendered = snapshot;
+                    render();
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "ClassicDashboard refresh failure", ex);
         }
-    };
+    }
 
     // endregion
 
@@ -346,14 +340,6 @@ public final class ClassicDashboard {
         header.setElevation(fraction * dp(4));
     }
 
-    private void updateBell() {
-        View bell = header.findViewWithTag("bell");
-        if (bell instanceof ImageView) {
-            ((ImageView) bell).setImageDrawable(drawable(data.unreadMessages > 0
-                    ? "morphe_classic_ic_bell_new_notifications" : "morphe_classic_ic_bell_no_notifications"));
-        }
-    }
-
     // endregion
 
     // region Render
@@ -361,7 +347,6 @@ public final class ClassicDashboard {
     private void render() {
         int scrollY = scroll.getScrollY();
         list.removeAllViews();
-        updateBell();
 
         if (!editMode) list.addView(todayRow());
         if (editMode || Settings.CLASSIC_DASHBOARD_LOGGING_CARD.get()) {
@@ -461,7 +446,7 @@ public final class ClassicDashboard {
         descRow.setGravity(Gravity.CENTER_VERTICAL);
         descRow.setPadding(0, dp(20), 0, 0);
         descRow.addView(text(data.loggingDescription(), 16, textSecondary, false), new LinearLayout.LayoutParams(0, -2, 1));
-        descRow.addView(icon("morphe_classic_ic_system_chevron_right", 24, textPrimary));
+        descRow.addView(icon("morphe_classic_ic_system_chevron_right", textPrimary));
         card.addView(descRow);
         if (!editMode) card.setOnClickListener(v -> data.openFoodSearch());
 
@@ -484,6 +469,10 @@ public final class ClassicDashboard {
 
     private List<String> nutrientCardOrder() {
         List<String> order = new ArrayList<>(Arrays.asList(CARD_CALORIES, CARD_MACROS, CARD_HEART, CARD_LOW_CARB));
+        if (data.nutrientDashboardLocked && HidePremiumPromotionsPatch.hidePremiumFeatures()) {
+            order.remove(CARD_HEART);
+            order.remove(CARD_LOW_CARB);
+        }
         String top = Settings.CLASSIC_DASHBOARD_TOP_CARD.get();
         if (order.remove(top)) order.add(0, top);
         return order;
@@ -589,7 +578,7 @@ public final class ClassicDashboard {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(4), 0, dp(4));
-        ImageView icon = icon(iconName, 22, 0);
+        ImageView icon = icon(iconName, 0);
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(26), dp(26));
         iconParams.rightMargin = dp(14);
         row.addView(icon, iconParams);
@@ -655,6 +644,12 @@ public final class ClassicDashboard {
 
     private View heartCard() {
         ClassicDashboardData d = data;
+        if (lockNutrientCards()) {
+            return lockedNutrientCard("Heart Healthy",
+                    nutrientBarRow("Fat", d.fat, d.fatGoal, "g", brandTertiary),
+                    nutrientBarRow("Sodium", d.sodium, d.sodiumGoal, "mg", brandTertiary),
+                    nutrientBarRow("Cholesterol", d.cholesterol, d.cholesterolGoal, "mg", brandTertiary));
+        }
         LinearLayout card = nutrientCardShell("Heart Healthy", v -> d.openNutrition(1));
         card.addView(nutrientBarRow("Fat", d.fat, d.fatGoal, "g", brandTertiary), barRowParams());
         card.addView(nutrientBarRow("Sodium", d.sodium, d.sodiumGoal, "mg", brandTertiary), barRowParams());
@@ -664,11 +659,61 @@ public final class ClassicDashboard {
 
     private View lowCarbCard() {
         ClassicDashboardData d = data;
+        if (lockNutrientCards()) {
+            return lockedNutrientCard("Low Carb",
+                    nutrientBarRow("Net Carbs", d.netCarbsConsumed, d.netCarbsGoal, "g", brandSecondary),
+                    nutrientBarRow("Sugar", d.sugar, d.sugarGoal, "g", brandSecondary),
+                    nutrientBarRow("Fiber", d.fiber, d.fiberGoal, "g", brandSecondary));
+        }
         LinearLayout card = nutrientCardShell("Low Carb", v -> d.openNutrition(1));
         card.addView(nutrientBarRow(d.netCarbs ? "Net Carbs" : "Carbohydrates",
                 d.netCarbs ? d.netCarbsConsumed : d.carbs, d.netCarbs ? d.netCarbsGoal : d.carbsGoal, "g", brandSecondary), barRowParams());
         card.addView(nutrientBarRow("Sugar", d.sugar, d.sugarGoal, "g", brandSecondary), barRowParams());
         card.addView(nutrientBarRow("Fiber", d.fiber, d.fiberGoal, "g", brandSecondary), barRowParams());
+        return card;
+    }
+
+    /**
+     * Heart Healthy and Low Carb are Premium cards (the nutrient dashboard). Without Premium they
+     * are shown locked, or left out when premium features are hidden.
+     */
+    private boolean lockNutrientCards() {
+        return data.nutrientDashboardLocked;
+    }
+
+    /**
+     * A Premium card without Premium, as in the classic app: its rows are frosted so nothing
+     * can be read, with Go Premium over them. Tapping it opens the Premium offer.
+     */
+    private View lockedNutrientCard(String title, View... rowViews) {
+        ClassicDashboardData d = data;
+        LinearLayout card = nutrientCardShell(title, v -> d.openUpsell());
+        FrameLayout body = new FrameLayout(activity);
+        LinearLayout rows = new LinearLayout(activity);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        for (View row : rowViews) rows.addView(row, barRowParams());
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            float radius = dp(10);
+            rows.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                    radius, radius, android.graphics.Shader.TileMode.DECAL));
+            rows.setAlpha(0.5f);
+        } else {
+            // Android 11 and older cannot blur views. Hide the rows so they cannot be read.
+            rows.setVisibility(View.INVISIBLE);
+        }
+        body.addView(rows, new FrameLayout.LayoutParams(-1, -1));
+
+        TextView pill = text("Go Premium", 17, 0xFF000000, true);
+        pill.setGravity(Gravity.CENTER);
+        pill.setPadding(dp(22), dp(10), dp(22), dp(10));
+        GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xFFFDC14A, 0xFFFBDE8A});
+        background.setCornerRadius(dp(100));
+        pill.setBackground(background);
+        if (!editMode) pill.setOnClickListener(v -> d.openUpsell());
+        body.addView(pill, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+
+        card.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
         return card;
     }
 
@@ -736,13 +781,13 @@ public final class ClassicDashboard {
             LinearLayout row = new LinearLayout(activity);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, dp(2), 0, 0);
-            ImageView shoe = icon("morphe_classic_ic_user_steps", 28, 0);
+            ImageView shoe = icon("morphe_classic_ic_user_steps", 0);
             row.addView(shoe, new LinearLayout.LayoutParams(dp(30), dp(30)));
             TextView text = text("Connect to track steps.", 16, textPrimary, false);
             text.setIncludeFontPadding(false);
             text.setPadding(dp(12), 0, dp(4), 0);
             row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
-            row.addView(icon("morphe_classic_ic_system_chevron_right", 24, textPrimary));
+            row.addView(icon("morphe_classic_ic_system_chevron_right", textPrimary));
             card.addView(row);
             if (!editMode) card.setOnClickListener(v -> d.openStepsSettings());
         } else {
@@ -750,7 +795,7 @@ public final class ClassicDashboard {
             LinearLayout row = new LinearLayout(activity);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, dp(8), 0, 0);
-            row.addView(icon(achieved ? "morphe_classic_ic_user_steps_goal_achieved" : "morphe_classic_ic_user_steps", 28, 0),
+            row.addView(icon(achieved ? "morphe_classic_ic_user_steps_goal_achieved" : "morphe_classic_ic_user_steps", 0),
                     new LinearLayout.LayoutParams(dp(30), dp(30)));
             TextView count = text(number(d.steps), 20, textPrimary, true);
             count.setPadding(dp(12), 0, 0, 0);
@@ -786,7 +831,7 @@ public final class ClassicDashboard {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(8), 0, 0);
-        row.addView(icon(iconName, 28, exerciseColor), new LinearLayout.LayoutParams(dp(30), dp(30)));
+        row.addView(icon(iconName, exerciseColor), new LinearLayout.LayoutParams(dp(30), dp(30)));
         TextView text = text(value, 20, textSecondary, true);
         text.setPadding(dp(12), 0, 0, 0);
         row.addView(text);
@@ -929,7 +974,7 @@ public final class ClassicDashboard {
         titles.addView(text("Last 90 days", 14, textSecondary, false));
         top.addView(titles);
         if (!editMode) {
-            ImageView add = icon("morphe_classic_ic_union", 20, textPrimary);
+            ImageView add = icon("morphe_classic_ic_union", textPrimary);
             add.setScaleType(ImageView.ScaleType.CENTER);
             add.setBackground(ripple(true));
             add.setOnClickListener(v -> d.openAddWeight());
@@ -939,7 +984,7 @@ public final class ClassicDashboard {
 
         if (d.weights.isEmpty()) {
             card.setGravity(Gravity.CENTER_HORIZONTAL);
-            ImageView image = icon("morphe_classic_ic_weight_default", 120, 0);
+            ImageView image = icon("morphe_classic_ic_weight_default", 0);
             LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(-1, 0, 1);
             imageParams.topMargin = dp(12);
             card.addView(image, imageParams);
@@ -988,7 +1033,7 @@ public final class ClassicDashboard {
         card.addView(text("Steps", 22, textPrimary, true));
         if (!d.hasStepSource) {
             card.setGravity(Gravity.CENTER_HORIZONTAL);
-            ImageView preview = icon("morphe_classic_steps_chart_preview", 0, 0);
+            ImageView preview = icon("morphe_classic_steps_chart_preview", 0);
             preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
             LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(-1, 0, 1);
             previewParams.setMargins(dp(24), dp(12), dp(24), dp(12));
@@ -1063,7 +1108,7 @@ public final class ClassicDashboard {
         bg.setShape(GradientDrawable.OVAL);
         bg.setColor(brandSecondaryBg);
         circle.setBackground(bg);
-        ImageView icon = iconName == null ? communityIcon() : icon(iconName, 22, 0);
+        ImageView icon = iconName == null ? communityIcon() : icon(iconName, 0);
         circle.addView(icon, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
         card.addView(circle, new LinearLayout.LayoutParams(dp(40), dp(40)));
         TextView titleView = text(title, 18, textPrimary, true);
@@ -1078,8 +1123,8 @@ public final class ClassicDashboard {
     }
 
     private ImageView communityIcon() {
-        ImageView icon = icon("ic_community", 22, 0);
-        if (icon.getDrawable() == null) icon = icon("morphe_classic_ic_friends", 22, 0);
+        ImageView icon = icon("ic_community", 0);
+        if (icon.getDrawable() == null) icon = icon("morphe_classic_ic_friends", 0);
         icon.setColorFilter(brandPrimary);
         return icon;
     }
@@ -1200,7 +1245,7 @@ public final class ClassicDashboard {
     }
 
     private View addButton(View.OnClickListener listener) {
-        ImageView plus = icon("morphe_classic_ic_union", 18, textPrimary);
+        ImageView plus = icon("morphe_classic_ic_union", textPrimary);
         plus.setScaleType(ImageView.ScaleType.CENTER);
         plus.setBackground(ripple(true));
         plus.setOnClickListener(listener);
@@ -1230,7 +1275,8 @@ public final class ClassicDashboard {
         return view;
     }
 
-    private ImageView icon(String name, int sizeDp, int tint) {
+    /** An icon from the app or the patch resources. The caller's layout params set its size. */
+    private ImageView icon(String name, int tint) {
         ImageView view = new ImageView(activity);
         view.setImageDrawable(drawable(name));
         view.setScaleType(ImageView.ScaleType.FIT_CENTER);

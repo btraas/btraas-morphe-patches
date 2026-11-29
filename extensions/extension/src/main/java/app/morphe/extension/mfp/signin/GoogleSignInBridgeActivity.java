@@ -5,12 +5,12 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.os.Parcelable;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -104,16 +104,11 @@ public class GoogleSignInBridgeActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQUEST_SIGN_IN) return;
         try {
-            Object account = null;
-            Object status = null;
+            Parcelable account = null;
             if (data != null) {
                 data.setExtrasClassLoader(getClassLoader());
                 account = data.getParcelableExtra("googleSignInAccount");
-                status = data.getParcelableExtra("googleSignInStatus");
             }
-            android.util.Log.i("MorpheGoogleSignIn", "result " + resultCode + ", status "
-                    + (status == null ? null : field(status, "a")) + ", account " + (account != null)
-                    + ", extras " + (data == null || data.getExtras() == null ? null : data.getExtras().keySet()));
             if (account == null) {
                 // Cancelled, or failed: GmsCore shows its own errors.
                 Logger.printInfo(() -> "Google sign-in returned no account, result " + resultCode);
@@ -132,19 +127,16 @@ public class GoogleSignInBridgeActivity extends Activity {
     /**
      * Passes the account to the sign-in screen as One Tap's credential would be:
      * GoogleData(idToken, email, displayName, givenName, familyName, photoUrl, password).
-     * GoogleSignInAccount fields: b id token, c email, d display name, e photo, j given, k family name.
      */
-    private void deliver(Object account) throws Exception {
+    private void deliver(Parcelable account) throws Exception {
         Activity login = loginActivity.get();
         if (login == null || login.isFinishing()) return;
-        String idToken = (String) field(account, "b");
-        String email = (String) field(account, "c");
-        Uri photo = (Uri) field(account, "e");
+        SignInAccount values = SignInAccount.read(account);
         Object googleData = Class.forName(CLASS_GOOGLE_DATA, true, getClassLoader())
                 .getConstructor(String.class, String.class, String.class, String.class, String.class,
                         String.class, String.class)
-                .newInstance(idToken, email, field(account, "d"), field(account, "j"), field(account, "k"),
-                        photo == null ? null : photo.toString(), null);
+                .newInstance(values.idToken, values.email, values.displayName, values.givenName,
+                        values.familyName, values.photoUrl, null);
 
         String[] names = handlerNames().split(",");
         Method getter = findMethod(login.getClass(), names[0], 0);
@@ -152,19 +144,65 @@ public class GoogleSignInBridgeActivity extends Activity {
         Object viewModel = getter.invoke(login);
         Method handler = findMethod(viewModel.getClass(), names[1], 2);
         handler.setAccessible(true);
-        android.util.Log.i("MorpheGoogleSignIn", "account: id token " + (idToken != null) + ", email " + (email != null));
         handler.invoke(viewModel, loginFlag, googleData);
+    }
+
+    /**
+     * The values of a GoogleSignInAccount. Its fields have obfuscated names, so they are read
+     * from its parcel instead. GoogleSignInAccount is a SafeParcelable: each value is stored
+     * under a fixed number, which is how GmsCore sends it to the app.
+     */
+    static final class SignInAccount {
+        private static final int ID_TOKEN = 3;
+        private static final int EMAIL = 4;
+        private static final int DISPLAY_NAME = 5;
+        private static final int PHOTO_URL = 6;
+        private static final int GIVEN_NAME = 11;
+        private static final int FAMILY_NAME = 12;
+
+        String idToken, email, displayName, photoUrl, givenName, familyName;
+
+        static SignInAccount read(Parcelable account) {
+            SignInAccount values = new SignInAccount();
+            Parcel parcel = Parcel.obtain();
+            try {
+                account.writeToParcel(parcel, 0);
+                parcel.setDataPosition(0);
+                int end = readSize(parcel, parcel.readInt());
+                end += parcel.dataPosition();
+                while (parcel.dataPosition() < end) {
+                    int header = parcel.readInt();
+                    int size = readSize(parcel, header);
+                    int start = parcel.dataPosition();
+                    switch (header & 0xFFFF) {
+                        case ID_TOKEN -> values.idToken = parcel.readString();
+                        case EMAIL -> values.email = parcel.readString();
+                        case DISPLAY_NAME -> values.displayName = parcel.readString();
+                        case PHOTO_URL -> {
+                            Uri photo = Uri.CREATOR.createFromParcel(parcel);
+                            values.photoUrl = photo == null ? null : photo.toString();
+                        }
+                        case GIVEN_NAME -> values.givenName = parcel.readString();
+                        case FAMILY_NAME -> values.familyName = parcel.readString();
+                        default -> { }
+                    }
+                    parcel.setDataPosition(start + size);
+                }
+            } finally {
+                parcel.recycle();
+            }
+            return values;
+        }
+
+        /** A SafeParcelable field size: in the header, or in the next int when too large. */
+        private static int readSize(Parcel parcel, int header) {
+            return (header & 0xFFFF0000) == 0xFFFF0000 ? parcel.readInt() : (header >>> 16) & 0xFFFF;
+        }
     }
 
     private void fail() {
         Toast.makeText(this, "Google sign-in failed", Toast.LENGTH_LONG).show();
         finish();
-    }
-
-    private static Object field(Object object, String name) throws Exception {
-        Field field = object.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        return field.get(object);
     }
 
     private static Method findMethod(Class<?> type, String name, int parameters) throws NoSuchMethodException {

@@ -36,14 +36,6 @@ internal object ModifierAlphaFingerprint : Fingerprint(
     custom = { method, _ -> method.returnType == method.parameterTypes[0].toString() },
 )
 
-/** The sign-in screen's "Unable to connect to the server" dialog, given the failure reason. */
-internal object LoginFailedDialogFingerprint : Fingerprint(
-    definingClass = "Lcom/myfitnesspal/feature/registration/ui/activity/LoginActivity;",
-    returnType = "V",
-    parameters = listOf("Ljava/lang/String;"),
-    filters = listOf(string("login_failed_dialog")),
-)
-
 private val signInOptionsResourcePatch = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { document ->
@@ -68,15 +60,6 @@ val signInOptionsPatch = bytecodePatch(
     dependsOn(sharedExtensionPatch, signInOptionsResourcePatch)
 
     execute {
-        // Log why sign-in failed; the dialog only says it could not connect.
-        LoginFailedDialogFingerprint.method.addInstructions(
-            0,
-            """
-                const-string v0, "MorpheSignIn"
-                invoke-static { v0, p1 }, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;)I
-            """
-        )
-
         val alpha = ModifierAlphaFingerprint.originalMethod
         val alphaClass = alpha.definingClass.let { it.substring(1, it.length - 1).replace('/', '.') }
         mutableClassDefBy(EXTENSION_CLASS).methods.first { it.name == "alphaMethod" }.apply {

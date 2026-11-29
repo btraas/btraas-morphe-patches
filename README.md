@@ -39,6 +39,8 @@ The patch list is added here with the first release.
 
 See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.
 
+Before declaring support for a new MyFitnessPal release, run the [runtime tests](tests/runtime/README.md).
+
 ## ⚠️ Disclaimer
 
 These patches are provided as is, without warranty of any kind, for **educational and personal

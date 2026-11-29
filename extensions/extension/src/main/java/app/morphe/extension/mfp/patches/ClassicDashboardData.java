@@ -80,7 +80,14 @@ final class ClassicDashboardData {
     }
 
     private final Activity activity;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    /** One background thread for all dashboards, so recreated screens do not leave threads behind. */
+    private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "ClassicDashboardData");
+        thread.setDaemon(true);
+        return thread;
+    });
+    /** Values are reloaded when the dashboard is shown again, and otherwise at most this often. */
+    private static final long RELOAD_MILLIS = 60_000;
 
     // Values shown, replaced as a whole when a load finishes.
     float calorieGoal;
@@ -88,7 +95,10 @@ final class ClassicDashboardData {
     float exerciseCalories;
     float exerciseMinutes;
     boolean exerciseCounted = true;
+    /** Net carbs mode is on: shown instead of carbohydrates. */
     boolean netCarbs;
+    /** The user does not have Premium for the nutrient dashboard (Heart Healthy, Low Carb). */
+    boolean nutrientDashboardLocked = true;
     float netCarbsConsumed;
     float netCarbsGoal;
     float carbs, carbsGoal, fat, fatGoal, protein, proteinGoal;
@@ -104,7 +114,6 @@ final class ClassicDashboardData {
     List<WeightPoint> weights = new ArrayList<>();
     float goalWeight;
     boolean kilograms;
-    int unreadMessages;
 
     private volatile boolean loading;
     private volatile long loadedAt;
@@ -120,11 +129,11 @@ final class ClassicDashboardData {
         loadedAt = 0;
     }
 
-    /** Starts a load if the values are older than a few seconds. */
+    /** Starts a load if the values are older than RELOAD_MILLIS, or were invalidated. */
     void update() {
-        if (loading || System.currentTimeMillis() - loadedAt < 4000) return;
+        if (loading || System.currentTimeMillis() - loadedAt < RELOAD_MILLIS) return;
         loading = true;
-        executor.execute(() -> {
+        EXECUTOR.execute(() -> {
             try {
                 load();
             } catch (Throwable ex) {
@@ -149,6 +158,7 @@ final class ClassicDashboardData {
         loadSteps(today);
         loadWeight();
         loadAccount();
+        loadNetCarbs();
 
         if (!describe().equals(before)) version++;
     }
@@ -157,7 +167,8 @@ final class ClassicDashboardData {
         return java.util.Arrays.toString(consumed) + java.util.Arrays.toString(goals) + exerciseCalories
                 + exerciseMinutes + exerciseCounted + mealsLogged + daysSinceRegistration + hasStepSource + steps
                 + stepGoal + java.util.Arrays.toString(stepsHistory) + weights.size()
-                + (weights.isEmpty() ? "" : weights.get(weights.size() - 1).value) + goalWeight + kilograms;
+                + (weights.isEmpty() ? "" : weights.get(weights.size() - 1).value) + goalWeight + kilograms
+                + netCarbs + nutrientDashboardLocked;
     }
 
     private static Date startOfToday() {
@@ -466,6 +477,51 @@ final class ClassicDashboardData {
     }
 
     // Account: days since registration, for the logging progress messages.
+
+    /**
+     * Net carbs mode and the nutrient dashboard Premium feature, from the app's net carbs
+     * service. Net carbs mode is on when its setting is on, it is available, and the user has
+     * Premium for it.
+     */
+    private void loadNetCarbs() {
+        // Premium cards stay locked unless the Premium check succeeds.
+        boolean locked = true;
+        try {
+            Object service = service("netCarbs");
+            if (service == null) return;
+            netCarbs = (boolean) service.getClass().getMethod(name("netCarbsEnabled")).invoke(service);
+            locked = !hasPremiumFeature(service, "NutrientDashboard");
+        } catch (Exception ex) {
+            if (!netCarbsFailureLogged) {
+                netCarbsFailureLogged = true;
+                Logger.printException(() -> "ClassicDashboardData loadNetCarbs failure", ex);
+            }
+        } finally {
+            nutrientDashboardLocked = locked;
+        }
+    }
+
+    /** Logged once: the data reloads every minute. */
+    private static boolean netCarbsFailureLogged;
+
+    /** The Premium check of a feature, with the Premium service the net carbs service holds. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private boolean hasPremiumFeature(Object netCarbsService, String featureName) throws Exception {
+        Class featureClass = Class.forName(name("feature"), true, activity.getClassLoader());
+        Object feature = Enum.valueOf(featureClass, featureName);
+        for (Field field : netCarbsService.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) continue;
+            field.setAccessible(true);
+            Object premium = unwrapLazy(field.get(netCarbsService));
+            if (premium == null) continue;
+            try {
+                Method has = premium.getClass().getMethod(name("premiumHas"), featureClass);
+                return (boolean) has.invoke(premium, feature);
+            } catch (NoSuchMethodException ignored) {
+            }
+        }
+        throw new IllegalStateException("Premium service not found");
+    }
 
     private void loadAccount() {
         try {

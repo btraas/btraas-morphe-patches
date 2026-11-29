@@ -1,6 +1,7 @@
 package app.morphe.extension.mfp.settings;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -13,9 +14,20 @@ import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toolbar;
+import android.window.OnBackInvokedDispatcher;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 import app.morphe.extension.mfp.settings.preference.MfpPreferenceFragment;
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.Setting;
 
 /**
  * Hosts the Morphe settings. Declared in the manifest by the settings patch
@@ -35,6 +47,12 @@ public class MorpheSettingsActivity extends Activity {
      * the screen that opens the settings.
      */
     private static int appNightMode;
+
+    /**
+     * The values the running app uses of the settings that apply only after a restart
+     * (rebootApp). Taken when the settings first open, before anything is changed.
+     */
+    private static Map<Setting<?>, Object> startValues;
 
     /** Remembers the light or dark mode of the app screen that opens the settings. */
     public static void rememberNightMode(Context context) {
@@ -65,6 +83,7 @@ public class MorpheSettingsActivity extends Activity {
         Utils.setContext(getApplicationContext());
         super.onCreate(savedInstanceState);
 
+        rememberStartValues();
         String screen = getIntent().getStringExtra(EXTRA_SCREEN);
         String title = SCREEN_TODAY_LAYOUT.equals(screen) ? "Customize Today tab" : "MFP Morphe";
         setTitle(title);
@@ -76,7 +95,7 @@ public class MorpheSettingsActivity extends Activity {
         toolbar.setTitle(title);
         toolbar.setNavigationIcon(themeDrawable(android.R.attr.homeAsUpIndicator));
         toolbar.setNavigationContentDescription("Back");
-        toolbar.setNavigationOnClickListener(v -> finish());
+        toolbar.setNavigationOnClickListener(v -> close());
         root.addView(toolbar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -116,6 +135,58 @@ public class MorpheSettingsActivity extends Activity {
                     .replace(container.getId(), fragment)
                     .commit();
         }
+
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::close);
+    }
+
+    @Override
+    public void onBackPressed() {
+        close();
+    }
+
+    /** Leaves the settings, first offering to restart when a changed setting needs one. */
+    private void close() {
+        if (getIntent().getStringExtra(EXTRA_SCREEN) != null || !restartNeeded()) {
+            finish();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Restart to apply changes?")
+                .setMessage("Some of the changed settings take effect after MyFitnessPal restarts.")
+                .setPositiveButton("Restart", (dialog, which) -> Utils.restartApp(this))
+                .setNegativeButton("Later", (dialog, which) -> finish())
+                .show();
+    }
+
+    private static void rememberStartValues() {
+        if (startValues != null) return;
+        startValues = new HashMap<>();
+        for (Setting<?> setting : rebootSettings()) startValues.put(setting, setting.get());
+    }
+
+    private static boolean restartNeeded() {
+        if (startValues == null) return false;
+        for (Map.Entry<Setting<?>, Object> entry : startValues.entrySet()) {
+            if (!Objects.equals(entry.getKey().get(), entry.getValue())) return true;
+        }
+        return false;
+    }
+
+    /** The settings that apply only after a restart. */
+    private static List<Setting<?>> rebootSettings() {
+        List<Setting<?>> settings = new ArrayList<>();
+        try {
+            for (Field field : Settings.class.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers())) continue;
+                if (field.get(null) instanceof Setting<?> setting && setting.rebootApp) {
+                    settings.add(setting);
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "rebootSettings failure", ex);
+        }
+        return settings;
     }
 
     private Drawable themeDrawable(int attr) {

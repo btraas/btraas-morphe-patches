@@ -59,6 +59,7 @@ internal object LoginGoogleSignInFingerprint : Fingerprint(
 internal object LoginGoogleResultFingerprint : Fingerprint(
     definingClass = LOGIN_ACTIVITY,
     returnType = "V",
+    parameters = listOf("Landroidx/activity/result/ActivityResult;", "Z"),
     filters = listOf(methodCall(parameters = listOf("Z", GOOGLE_DATA))),
 )
 
@@ -112,6 +113,13 @@ val gmsCoreSupportPatch = bytecodePatch(
     dependsOn(gmsCoreSupportResourcePatch, sharedExtensionPatch)
 
     execute {
+        // Google Play services availability checks: report it as available.
+        // GmsCore is not signed by Google, which these checks would report as SERVICE_INVALID.
+        // Done before the string rewrite below, which changes a string GooglePlayUtilityFingerprint matches.
+        ServiceCheckFingerprint.methodOrNull?.returnEarly()
+        GooglePlayUtilityFingerprint.methodOrNull?.returnEarly(0)
+        GooglePlayServicesAvailableFingerprint.method.returnEarly(0)
+
         // Point Google Play services names (packages, permissions, actions, providers) at GmsCore.
         val exact = mutableMapOf(
             "com.google" to GMS_CORE_VENDOR_GROUP_ID,
@@ -163,11 +171,6 @@ val gmsCoreSupportPatch = bytecodePatch(
                 }
         }
 
-        // Google Play services availability checks: report it as available.
-        // GmsCore is not signed by Google, which these checks would report as SERVICE_INVALID.
-        ServiceCheckFingerprint.methodOrNull?.returnEarly()
-        GooglePlayUtilityFingerprint.methodOrNull?.returnEarly(0)
-        GooglePlayServicesAvailableFingerprint.method.returnEarly(0)
 
         // GmsCore has no One Tap: sign in with the classic Google sign-in screen instead.
         LoginGoogleSignInFingerprint.method.addInstructionsWithLabels(

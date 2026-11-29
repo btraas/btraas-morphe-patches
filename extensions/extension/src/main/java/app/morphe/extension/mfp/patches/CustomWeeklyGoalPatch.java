@@ -156,13 +156,6 @@ public final class CustomWeeklyGoalPatch {
     private static final float CALORIES_PER_POUND_PER_WEEK = 500f;
 
     /**
-     * Injection point. Called with the class of the calorie formulas before calculating.
-     */
-    public static void setCalorieCalculator(Class<?> calculator) {
-        calorieCalculator = calculator;
-    }
-
-    /**
      * Injection point. Called at the start of the daily calorie goal calculation with its
      * arguments. A custom loss goal that would need negative calories is lowered to the
      * rate that needs 0 calories (fasting).
@@ -519,6 +512,228 @@ public final class CustomWeeklyGoalPatch {
                 })
                 .show();
         input.requestFocus();
+    }
+
+    // endregion
+
+    // region Welcome back screen
+
+    /*
+     * The Welcome back screen has its own Goal pace sheet. Each option has a text id, and the
+     * screen turns the selected id into pounds per week when it saves. Custom amounts use ids
+     * that hold the amount: "morphe_custom_2.5" is lose 2.5 lb per week, "morphe_custom_-1" gain 1.
+     */
+    private static final String CUSTOM_ID = "morphe_custom_";
+    private static final String ASK_LOSE_ID = "morphe_ask_lose";
+    private static final String ASK_GAIN_ID = "morphe_ask_gain";
+
+    private static volatile java.lang.ref.WeakReference<android.app.Activity> welcomeBackActivity =
+            new java.lang.ref.WeakReference<>(null);
+    /** Goal pace id the screen last converted to pounds, the one it is showing. */
+    private static volatile String lastWelcomeBackId;
+    /** Set while a custom amount is passed to the screen, so it is not asked for again. */
+    private static volatile boolean dispatchingCustom;
+    /** bsy.a.c(String): the app's text from a plain string. */
+    private static volatile Method plainText;
+
+    private static String customId(float pounds) {
+        return CUSTOM_ID + format(pounds);
+    }
+
+    private static Float customPounds(String id) {
+        if (id == null || !id.startsWith(CUSTOM_ID)) return null;
+        try {
+            return Float.parseFloat(id.substring(CUSTOM_ID.length()));
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    /** Injection point. Called when the Welcome back screen is created. */
+    public static void onWelcomeBackCreated(android.app.Activity activity) {
+        welcomeBackActivity = new java.lang.ref.WeakReference<>(activity);
+    }
+
+    /**
+     * Injection point. Called when the Welcome back screen converts a goal pace id to pounds per week.
+     *
+     * @return The custom amount, or null for the app's options.
+     */
+    public static Float welcomeBackPounds(String id) {
+        lastWelcomeBackId = id;
+        return customPounds(id);
+    }
+
+    /**
+     * Injection point. Called when the Welcome back screen finds the goal pace id of the stored goal.
+     *
+     * @return A custom id for a goal that is not one of the app's options, or null.
+     */
+    public static String welcomeBackId(float pounds) {
+        if (!Settings.CUSTOM_WEEKLY_GOAL_OPTIONS.get() || isStandard(pounds)) return null;
+        return customId(pounds);
+    }
+
+    /**
+     * Injection point. Called with the Goal pace text when the Welcome back screen state is built.
+     *
+     * @return The custom amount's text if a custom amount is selected, or the app's text.
+     */
+    public static Object welcomeBackPaceText(Object appText) {
+        Float pounds = customPounds(lastWelcomeBackId);
+        if (pounds == null || appText == null) return appText;
+        // Short, as the app's own: "Lose 1 lb/wk".
+        boolean kilograms = isKilograms();
+        String amount = format(Math.abs(pounds) / (kilograms ? POUNDS_PER_KILOGRAM : 1f));
+        Object text = text(appText, (pounds < 0 ? "Gain " : "Lose ") + amount + (kilograms ? " kg/wk" : " lb/wk"));
+        return text != null ? text : appText;
+    }
+
+    /**
+     * Injection point. Called with each bottom sheet's options before the sheet is shown.
+     * Adds the custom amount options to the Goal pace sheet.
+     */
+    public static void addWelcomeBackOptions(ArrayList options, Object sheet, Object title,
+                                             Object footer, String selectedId) {
+        try {
+            if (!Settings.CUSTOM_WEEKLY_GOAL_OPTIONS.get()) return;
+            if (options == null || options.isEmpty() || !"GOAL_PACE".equals(((Enum) sheet).name())) return;
+            Object first = options.get(0);
+            String firstId = (String) stringField(first).get(first);
+            // The options only lose or only gain, depending on the current and goal weight.
+            boolean gain;
+            if (firstId.startsWith("lose_")) gain = false;
+            else if (firstId.startsWith("gain_")) gain = true;
+            else return;
+            setDetectedUnit(firstId.contains("kilogram"));
+
+            Constructor constructor = null;
+            for (Constructor c : first.getClass().getDeclaredConstructors()) {
+                Class[] params = c.getParameterTypes();
+                if (params.length == 3 && params[0] == String.class) constructor = c;
+            }
+            if (constructor == null) return;
+            constructor.setAccessible(true);
+            Object sample = null;
+            for (Field field : first.getClass().getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType() == String.class) continue;
+                field.setAccessible(true);
+                if (field.get(first) != null) sample = field.get(first);
+            }
+            if (sample == null) return;
+
+            String unit = isKilograms() ? "kg" : "lb";
+            Float current = customPounds(selectedId);
+            boolean currentHere = current != null && (current < 0) == gain;
+            // The selected custom amount keeps its id, so the sheet marks it as selected.
+            String id = currentHere ? selectedId : (gain ? ASK_GAIN_ID : ASK_LOSE_ID);
+            Object label = text(sample, (gain ? "Gain" : "Lose") + " a custom amount (" + unit + ")…");
+            Object detail = currentHere ? text(sample, describePounds(current)) : null;
+            if (label == null) return;
+            options.add(constructor.newInstance(id, label, detail));
+        } catch (Exception ex) {
+            Logger.printException(() -> "addWelcomeBackOptions failure", ex);
+        }
+    }
+
+    /**
+     * Injection point. Called with each Welcome back screen event.
+     *
+     * @return Kotlin Unit if the event was handled here (a custom amount is asked first), or null.
+     */
+    public static Object onWelcomeBackEvent(Object handler, Object event) {
+        if (dispatchingCustom || event == null) return null;
+        try {
+            Field sheetField = null, idField = null;
+            for (Field field : event.getClass().getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers())) continue;
+                if (field.getType() == String.class) idField = field;
+                else if (field.getType().isEnum()) sheetField = field;
+            }
+            if (sheetField == null || idField == null) return null;
+            sheetField.setAccessible(true);
+            idField.setAccessible(true);
+            Object sheet = sheetField.get(event);
+            String id = (String) idField.get(event);
+            if (sheet == null || !"GOAL_PACE".equals(((Enum) sheet).name())) return null;
+            boolean gain;
+            if (ASK_LOSE_ID.equals(id)) gain = false;
+            else if (ASK_GAIN_ID.equals(id)) gain = true;
+            else if (customPounds(id) != null) gain = customPounds(id) < 0;
+            else return null;
+
+            final Field selectedIdField = idField;
+            final boolean gainSelected = gain;
+            Object unit = CompleteDiarySheet.kotlinUnit(event.getClass().getClassLoader());
+            android.app.Activity activity = welcomeBackActivity.get();
+            if (activity == null || activity.isFinishing()) return unit;
+            lastContext = new java.lang.ref.WeakReference<>(activity);
+            lastStoredPounds = customPounds(id);
+            askAmount(activity, gain, amount -> {
+                try {
+                    float pounds = (isKilograms() ? amount * POUNDS_PER_KILOGRAM : amount) * (gainSelected ? -1 : 1);
+                    selectedIdField.set(event, customId(pounds));
+                    dispatchingCustom = true;
+                    try {
+                        // Select it through the screen, as if this option was tapped.
+                        handler.getClass().getMethod("invoke", Object.class).invoke(handler, event);
+                    } finally {
+                        dispatchingCustom = false;
+                    }
+                    // Closing the dialog focuses the weight field, which opens the keyboard.
+                    android.view.View window = activity.getWindow().getDecorView();
+                    window.postDelayed(() -> {
+                        android.view.View focused = activity.getCurrentFocus();
+                        if (focused != null) focused.clearFocus();
+                        ((android.view.inputmethod.InputMethodManager) activity
+                                .getSystemService(Context.INPUT_METHOD_SERVICE))
+                                .hideSoftInputFromWindow(window.getWindowToken(), 0);
+                    }, 300);
+                } catch (Exception ex) {
+                    Logger.printException(() -> "Welcome back custom goal failure", ex);
+                }
+            });
+            return unit;
+        } catch (Exception ex) {
+            Logger.printException(() -> "onWelcomeBackEvent failure", ex);
+            return null;
+        }
+    }
+
+    private static Field stringField(Object object) throws NoSuchFieldException {
+        for (Field field : object.getClass().getDeclaredFields()) {
+            if (!Modifier.isStatic(field.getModifiers()) && field.getType() == String.class) {
+                field.setAccessible(true);
+                return field;
+            }
+        }
+        throw new NoSuchFieldException("String");
+    }
+
+    /** The app's text type (bsy) for a plain string, made like the given text of that type. */
+    private static Object text(Object sample, String value) {
+        try {
+            Method method = plainText;
+            if (method == null) {
+                Class<?> base = sample.getClass();
+                while (base.getSuperclass() != null && base.getSuperclass() != Object.class) base = base.getSuperclass();
+                for (Class<?> nested : base.getDeclaredClasses()) {
+                    for (Method m : nested.getDeclaredMethods()) {
+                        if (Modifier.isStatic(m.getModifiers()) && m.getParameterTypes().length == 1
+                                && m.getParameterTypes()[0] == String.class && base.isAssignableFrom(m.getReturnType())) {
+                            method = m;
+                        }
+                    }
+                }
+                if (method == null) return null;
+                method.setAccessible(true);
+                plainText = method;
+            }
+            return method.invoke(null, value);
+        } catch (Exception ex) {
+            Logger.printException(() -> "Welcome back text failure", ex);
+            return null;
+        }
     }
 
     // endregion

@@ -16,6 +16,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -49,6 +50,14 @@ public final class ClassicDiary {
 
     /** Log food view model method name, set during patching. */
     public static String logFoodMethodName() {
+        return ""; // Modified during patching.
+    }
+
+    /**
+     * The diary service that deletes exercise entries, as "service class,get method,delete method":
+     * get(long localId) returns the entry, delete(entry) deletes it. Modified during patching.
+     */
+    public static String exerciseServiceNames() {
         return ""; // Modified during patching.
     }
 
@@ -91,6 +100,7 @@ public final class ClassicDiary {
     private FrameLayout root;
     private LinearLayout list;
     private String lastRendered;
+    private Object lastState;
 
     private ClassicDiary(Activity activity, boolean tabMode) {
         this.activity = activity;
@@ -130,21 +140,16 @@ public final class ClassicDiary {
         });
 
         renderLoading();
-        handler.post(refresh);
+        new ScreenLoop(activity, REFRESH_MILLIS, this::refresh, null).start();
     }
 
-    private final Runnable refresh = new Runnable() {
-        @Override
-        public void run() {
-            if (activity.isDestroyed()) return;
-            try {
-                update();
-            } catch (Exception ex) {
-                Logger.printException(() -> "ClassicDiary update failure", ex);
-            }
-            handler.postDelayed(this, REFRESH_MILLIS);
+    private void refresh() {
+        try {
+            update();
+        } catch (Exception ex) {
+            Logger.printException(() -> "ClassicDiary update failure", ex);
         }
-    };
+    }
 
     // endregion
 
@@ -196,7 +201,9 @@ public final class ClassicDiary {
 
     private void update() throws Exception {
         Object state = state();
-        if (state == null) return;
+        // The view model replaces its state whenever something changes.
+        if (state == null || state == lastState) return;
+        lastState = state;
 
         Matcher index = Pattern.compile(", settledIndex=(\\d+)").matcher(state.toString());
         List pages = null;
@@ -354,7 +361,10 @@ public final class ClassicDiary {
             return;
         }
 
-        String day = page.substring(page.indexOf("mmdDay=MMDDay("));
+        int dayStart = page.indexOf("mmdDay=MMDDay(");
+        if (dayStart < 0) return;
+        String day = page.substring(dayStart);
+        boolean dayComplete = "true".equals(value(day, "isDayComplete"));
         float goal = number(value(day, "calorieGoal"));
         float food = number(value(day, "calories"));
         float exercise = exerciseCalories(day);
@@ -391,7 +401,7 @@ public final class ClassicDiary {
 
         list.addView(exerciseSection(day, exercise));
         list.addView(waterSection(number(value(day, "waterMilliliters"))));
-        list.addView(bottomButtons(goal - food + exercise));
+        list.addView(bottomButtons(dayComplete));
     }
 
     private float exerciseCalories(String day) {
@@ -643,7 +653,8 @@ public final class ClassicDiary {
         return wrapper;
     }
 
-    private View bottomButtons(float remaining) {
+    /** @param dayComplete If the shown day is already complete: the Complete button is then grey. */
+    private View bottomButtons(boolean dayComplete) {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(16), dp(16), dp(16), dp(24));
@@ -662,8 +673,11 @@ public final class ClassicDiary {
         row.addView(notes, right);
         box.addView(row);
 
-        TextView complete = pillButton("Complete Diary", true);
-        complete.setOnClickListener(v -> completeDiary(remaining));
+        // Still opens the sheet when the day is already complete, as Today does.
+        TextView complete = dayComplete
+                ? pillButton("\u2713 Diary Complete", false)
+                : pillButton("Complete Diary", true);
+        complete.setOnClickListener(v -> completeDiary());
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
         params.topMargin = dp(16);
         box.addView(complete, params);
@@ -849,14 +863,24 @@ public final class ClassicDiary {
     }
 
     /**
-     * Deletes an exercise entry with the legacy diary service (the navigator holds it):
-     * service.getExerciseEntry(localId) and service.deleteExerciseEntryLocally(entry).
-     * The entry is then deleted on the server by the next sync.
+     * Deletes an exercise entry with the diary service (a navigator of the screen holds it):
+     * service.get(localId) and service.delete(entry), with the names found during patching.
+     * The entry is then deleted on the server by the next sync. Nothing is deleted if the
+     * service or its methods are not found.
      */
     private void deleteExercise(long entryId) {
         try {
-            Class<?> entryType = Class.forName("com.myfitnesspal.shared.model.v2.MfpExerciseEntry",
-                    true, activity.getClassLoader());
+            String[] names = exerciseServiceNames().split(",");
+            if (names.length != 3) {
+                Logger.printDebug(() -> "ClassicDiary deleteExercise: service names missing");
+                return;
+            }
+            ClassLoader loader = activity.getClassLoader();
+            Class<?> serviceClass = Class.forName(names[0], true, loader);
+            Class<?> entryType = Class.forName("com.myfitnesspal.shared.model.v2.MfpExerciseEntry", true, loader);
+            Method get = serviceClass.getMethod(names[1], long.class);
+            Method delete = serviceClass.getMethod(names[2], entryType);
+
             for (Field field : activity.getClass().getDeclaredFields()) {
                 if (Modifier.isStatic(field.getModifiers())) continue;
                 field.setAccessible(true);
@@ -873,21 +897,14 @@ public final class ClassicDiary {
                     if (Modifier.isStatic(serviceField.getModifiers())) continue;
                     serviceField.setAccessible(true);
                     Object service = unwrapLazy(serviceField.get(navigator));
-                    if (service == null) continue;
-                    Method get = null, delete = null;
-                    for (Method method : service.getClass().getMethods()) {
-                        Class<?>[] params = method.getParameterTypes();
-                        if (params.length != 1) continue;
-                        if (params[0] == long.class && method.getReturnType() == entryType) get = method;
-                        if (params[0] == entryType && method.getReturnType() == boolean.class) delete = method;
-                    }
-                    if (get == null || delete == null) continue;
+                    if (!serviceClass.isInstance(service)) continue;
                     Object entry = get.invoke(service, entryId);
                     if (entry != null) delete.invoke(service, entry);
                     sendEvent("Resumed");
                     return;
                 }
             }
+            Logger.printDebug(() -> "ClassicDiary deleteExercise: diary service not found");
         } catch (Exception ex) {
             Logger.printException(() -> "ClassicDiary deleteExercise failure", ex);
         }
@@ -1034,95 +1051,12 @@ public final class ClassicDiary {
 
     // region Complete diary
 
-    /**
-     * Shows the classic "If every day were like today..." projection: the weight in 5 weeks
-     * if every day had the same net calories, from the current weight and weekly goal.
-     */
-    private void completeDiary(float remaining) {
-        Object user = userObject();
-        float pounds = currentWeightPounds(user);
-        String message;
-        if (pounds <= 0) {
-            message = "Your diary is complete for this day.";
-        } else {
-            float weekly = weeklyGoalPounds(user);
-            // Goal = maintenance - weekly * 500, so maintenance - net = remaining + weekly * 500.
-            float projected = pounds - 35 * (remaining + weekly * 500) / 3500f;
-            String weight = CustomWeeklyGoalPatch.isKilograms()
-                    ? String.format(Locale.getDefault(), "%.1f kg", projected * 0.45359237f)
-                    : String.format(Locale.getDefault(), "%.1f lbs", projected);
-            message = "If every day were like today...\n\nYou'd weigh " + weight + " in 5 weeks";
+    /** Shows the app's own "Diary complete!" sheet, as Today's Complete diary button does. */
+    private void completeDiary() {
+        // The sheet marks the day complete: reload the diary when it closes, for the grey button.
+        if (!CompleteDiarySheet.show(activity, () -> sendEvent("Resumed"))) {
+            Toast.makeText(activity, "Could not open Complete diary", Toast.LENGTH_SHORT).show();
         }
-        dialog("Diary Complete").setMessage(message).setPositiveButton(android.R.string.ok, null).show();
-    }
-
-    private Object userObject() {
-        Object session = findReachable(value -> {
-            try {
-                return value.getClass().getMethod("getUser") != null;
-            } catch (Exception ex) {
-                return false;
-            }
-        });
-        if (session == null) return null;
-        try {
-            return session.getClass().getMethod("getUser").invoke(session);
-        } catch (Exception ex) {
-            return null;
-        }
-    }
-
-    /** Profile current weight: the first single float weight value of the profile. */
-    private static float currentWeightPounds(Object user) {
-        if (user == null) return 0;
-        try {
-            Object profile = user.getClass().getMethod("getProfile").invoke(user);
-            Field[] fields = profile.getClass().getDeclaredFields();
-            java.util.Arrays.sort(fields, (a, b) -> a.getName().compareTo(b.getName()));
-            for (Field field : fields) {
-                if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
-                Field[] inner = field.getType().getDeclaredFields();
-                Field value = null;
-                int count = 0;
-                for (Field f : inner) {
-                    if (Modifier.isStatic(f.getModifiers())) continue;
-                    count++;
-                    if (f.getType() == float.class) value = f;
-                }
-                if (count != 1 || value == null) continue;
-                field.setAccessible(true);
-                Object weight = field.get(profile);
-                if (weight == null) continue;
-                value.setAccessible(true);
-                return value.getFloat(weight);
-            }
-        } catch (Exception ex) {
-            Logger.printException(() -> "ClassicDiary currentWeight failure", ex);
-        }
-        return 0;
-    }
-
-    /** User property "goal_loss_per_week" (pounds, negative for gain). */
-    private static float weeklyGoalPounds(Object user) {
-        if (user == null) return 0;
-        for (Method method : user.getClass().getMethods()) {
-            if (method.getParameterTypes().length != 0 || method.getReturnType().isPrimitive()) continue;
-            if (method.getDeclaringClass() == Object.class) continue;
-            for (Method getter : method.getReturnType().getMethods()) {
-                Class<?>[] params = getter.getParameterTypes();
-                if (params.length != 1 || params[0] != String.class || getter.getReturnType() != float.class) continue;
-                try {
-                    Object properties = method.invoke(user);
-                    if (properties == null) continue;
-                    getter.setAccessible(true);
-                    // Several property groups share this getter: use the one that has the value.
-                    float value = (float) getter.invoke(properties, "goal_loss_per_week");
-                    if (value != 0) return value;
-                } catch (Exception ignored) {
-                }
-            }
-        }
-        return 0;
     }
 
     // endregion

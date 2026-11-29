@@ -7,6 +7,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.string
@@ -24,6 +25,22 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/mfp/patches/ClassicDashboard;"
 private const val DATA_CLASS = "Lapp/morphe/extension/mfp/patches/ClassicDashboardData;"
 private const val MAIN_ACTIVITY = "Lcom/myfitnesspal/feature/main/ui/MainActivity;"
+private const val FEATURE = "Lcom/myfitnesspal/queryenvoy/domain/model/subscriptions/entitlements/Feature;"
+
+/**
+ * The net carbs service's "net carbs mode is on" check:
+ * setting on && net carbs available && the user has the Net Carbs Premium feature.
+ */
+internal object NetCarbsModeFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(returnType = "Z", parameters = listOf()),
+        methodCall(definingClass = "this", returnType = "Z", parameters = listOf()),
+        fieldAccess(opcode = Opcode.SGET_OBJECT, definingClass = FEATURE, name = "NetCarbs"),
+        methodCall(returnType = "Z", parameters = listOf(FEATURE)),
+    ),
+)
 
 internal object MainActivityOnResumeFingerprint : Fingerprint(
     definingClass = MAIN_ACTIVITY,
@@ -43,7 +60,7 @@ private val classicDashboardResourcePatch = resourcePatch {
                     "ic_user_steps_goal_achieved", "ic_user_exercise_goal_achieved", "ic_exercise_burned",
                     "ic_exercise_time", "ic_union", "ic_weight_default", "steps_chart_preview", "ic_sleep",
                     "ic_recipes", "ic_workouts", "ic_apps", "ic_friends", "ic_plus_transparent",
-                    "ic_system_chevron_right", "ic_bell_new_notifications", "ic_bell_no_notifications",
+                    "ic_system_chevron_right", "ic_bell_no_notifications",
                     "ic_goal_selected", "ic_bottom_nav_dashboard", "ic_bottom_nav_dashboard_selected",
                 ).map { "morphe_classic_$it.xml" }.toTypedArray()
             )
@@ -171,6 +188,28 @@ val classicDashboardPatch = bytecodePatch(
                 open.name,
             ).joinToString(",")
         }
+
+        // Net carbs: the app's net carbs service (injected into screens as netCarbsService),
+        // its "mode on" check, and the Premium check of a feature.
+        // Screens get it from the app component (component.provider), or through a setter.
+        names["netCarbs"] = Fingerprint(
+            filters = listOf(fieldAccess(opcode = Opcode.IPUT_OBJECT, name = "netCarbsService"))
+        ).matchAllOrNull()!!.firstNotNullOf { match ->
+            val put = match.instructionMatches.first().index
+            (put downTo 0).firstNotNullOfOrNull { index ->
+                val instruction = match.method.getInstruction(index)
+                if (instruction.opcode != Opcode.IGET_OBJECT) null
+                else ((instruction as ReferenceInstruction).reference as FieldReference)
+                    .takeIf { it.definingClass == component }?.name
+            }
+        }
+        NetCarbsModeFingerprint.let { fingerprint ->
+            fun called(index: Int) = (fingerprint.method.getInstruction<ReferenceInstruction>(
+                fingerprint.instructionMatches[index].index).reference as MethodReference).name
+            names["netCarbsEnabled"] = fingerprint.originalMethod.name
+            names["premiumHas"] = called(3)
+        }
+        names["feature"] = FEATURE.substring(1, FEATURE.length - 1).replace('/', '.')
 
         val text = names.entries.joinToString(";") { "${it.key}=${it.value}" }
         mutableClassDefBy(DATA_CLASS).methods.first { it.name == "names" }.apply {

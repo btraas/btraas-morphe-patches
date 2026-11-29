@@ -2,17 +2,11 @@ package app.morphe.extension.mfp.patches;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.content.res.TypedArray;
-import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowInsets;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -32,7 +26,6 @@ import app.morphe.extension.shared.Logger;
 public final class DiaryTabPatch {
     static final String EXTRA_DIARY_TAB = "morphe_diary_tab";
 
-    private static final String TAB_ADD = "add";
     static final String TAB_DIARY = "coach";
 
     /** Tab bar items, set when the app builds its tab bar. */
@@ -140,15 +133,6 @@ public final class DiaryTabPatch {
     private static int dp(Activity activity, float value) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
                 activity.getResources().getDisplayMetrics()));
-    }
-
-    private static int themeColor(Activity activity, int attr, int fallback) {
-        TypedArray array = activity.getTheme().obtainStyledAttributes(new int[]{attr});
-        try {
-            return array.getColor(0, fallback);
-        } finally {
-            array.recycle();
-        }
     }
 
     private static final String TAB_BAR_VIEW =
@@ -343,35 +327,6 @@ public final class DiaryTabPatch {
 
         static String name(Object tab) {
             return TabBarPatch.tabName(tab);
-        }
-
-        static int title(Object tab) {
-            try {
-                Field f = field(tab, Integer.class, 0);
-                Integer value = f == null ? null : (Integer) f.get(tab);
-                return value == null ? 0 : value;
-            } catch (Exception ex) {
-                return 0;
-            }
-        }
-
-        // The tab has two int fields: icon, then selected icon.
-        static int icon(Object tab) {
-            try {
-                Field f = field(tab, int.class, 0);
-                return f == null ? 0 : f.getInt(tab);
-            } catch (Exception ex) {
-                return 0;
-            }
-        }
-
-        static int selectedIcon(Object tab) {
-            try {
-                Field f = field(tab, int.class, 1);
-                return f == null ? icon(tab) : f.getInt(tab);
-            } catch (Exception ex) {
-                return icon(tab);
-            }
         }
     }
 
