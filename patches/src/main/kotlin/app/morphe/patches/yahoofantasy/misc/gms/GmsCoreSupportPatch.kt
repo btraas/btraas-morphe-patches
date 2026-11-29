@@ -16,12 +16,14 @@ import app.morphe.patches.yahoofantasy.shared.Constants.COMPATIBILITY_YAHOO_FANT
 import app.morphe.patches.yahoofantasy.shared.Constants.YAHOO_FANTASY_PACKAGE_NAME
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val ACTIVITY = "Landroid/app/Activity;"
 private const val COMPONENT_ACTIVITY = "Landroidx/activity/ComponentActivity;"
+private const val GET_CREDENTIAL_EXCEPTION = "Landroidx/credentials/exceptions/GetCredentialException;"
 private const val AUTHORIZATION_REQUEST = "Lcom/google/android/gms/auth/api/identity/AuthorizationRequest;"
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/yahoofantasy/patches/GmsCoreSupportPatch;"
 
@@ -81,9 +83,26 @@ val gmsCoreSupportPatch = bytecodePatch(
                 index + 1,
                 "invoke-static/range { v$requestRegister .. v$requestRegister }, $EXTENSION_CLASS->setPickedAccount(Ljava/lang/Object;)V"
             )
+
+            // Explain a failed sign-in, which the app does not show: call the extension at the start
+            // of the handler that catches androidx.credentials' GetCredentialException.
+            val handlerAddress = implementation!!.tryBlocks.flatMap { it.exceptionHandlers }
+                .first { it.exceptionType == GET_CREDENTIAL_EXCEPTION }.handlerCodeAddress
+            var address = 0
+            val moveExceptionIndex = instructions.indexOfFirst { instruction ->
+                (address == handlerAddress).also { address += instruction.codeUnits }
+            }
+            val moveException = getInstruction<OneRegisterInstruction>(moveExceptionIndex)
+            check(moveException.opcode == Opcode.MOVE_EXCEPTION) { "Unexpected sign-in failure handler" }
+            addInstruction(
+                moveExceptionIndex + 1,
+                "invoke-static/range { v${moveException.registerA} .. v${moveException.registerA} }, " +
+                    "$EXTENSION_CLASS->onSignInFailed(Ljava/lang/Object;)V"
+            )
+
             addInstruction(
                 0,
-                "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onSignInStarted(Ljava/lang/Object;)V"
+                "invoke-static/range { p0 .. p1 }, $EXTENSION_CLASS->onSignInStarted(Ljava/lang/Object;Landroid/content/Context;)V"
             )
         }
 
