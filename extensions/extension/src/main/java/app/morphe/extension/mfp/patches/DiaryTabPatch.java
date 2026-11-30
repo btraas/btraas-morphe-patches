@@ -103,8 +103,6 @@ public final class DiaryTabPatch {
     public static void onDiaryCreated(Activity activity) {
         boolean tabMode = activity.getIntent().getBooleanExtra(EXTRA_DIARY_TAB, false);
         diaryInTabMode = tabMode;
-        // Classic layout first, so the tab bar is drawn above it.
-        ClassicDiary.attach(activity, tabMode);
         if (!tabMode) return;
 
         // Track tab mode when returning to this diary from another screen.

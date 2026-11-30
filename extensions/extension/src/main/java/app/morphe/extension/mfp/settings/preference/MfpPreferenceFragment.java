@@ -10,6 +10,7 @@ import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
 
 import app.morphe.extension.mfp.patches.ClassicDashboard;
+import app.morphe.extension.mfp.patches.ClassicDiary;
 import app.morphe.extension.mfp.patches.CustomWeeklyGoalPatch;
 import app.morphe.extension.mfp.patches.HideAdsPatch;
 import app.morphe.extension.mfp.patches.HidePremiumPromotionsPatch;
@@ -51,7 +52,7 @@ public class MfpPreferenceFragment extends PreferenceFragment {
             return;
         }
 
-        if (TodayLayoutPatch.isPatchIncluded() || TabBarPatch.isPatchIncluded() || ClassicDashboard.isPatchIncluded()) {
+        if (TodayLayoutPatch.isPatchIncluded() || ClassicDashboard.isPatchIncluded() || ClassicDiary.isPatchIncluded()) {
             PreferenceCategory layout = new PreferenceCategory(context);
             layout.setTitle("Layout");
             screen.addPreference(layout);
@@ -64,7 +65,7 @@ public class MfpPreferenceFragment extends PreferenceFragment {
             if (ClassicDashboard.isPatchIncluded()) {
                 layout.addPreference(switchFor(context, Settings.CLASSIC_DASHBOARD));
             }
-            if (TabBarPatch.isPatchIncluded()) {
+            if (ClassicDiary.isPatchIncluded()) {
                 layout.addPreference(switchFor(context, Settings.CLASSIC_DIARY));
             }
         }

@@ -67,9 +67,16 @@ public final class ClassicDiary {
         return ""; // Modified during patching.
     }
 
+    /**
+     * @return If this patch was included during patching.
+     */
+    public static boolean isPatchIncluded() {
+        return false; // Modified during patching.
+    }
+
     public static boolean enabled() {
         try {
-            return Settings.CLASSIC_DIARY.get();
+            return isPatchIncluded() && Settings.CLASSIC_DIARY.get();
         } catch (Exception ex) {
             return false;
         }
@@ -78,11 +85,13 @@ public final class ClassicDiary {
     // region Attach
 
     /**
-     * Adds the classic layout to the diary screen. Called when the diary screen is created.
+     * Injection point. Called at the end of the diary screen's onCreate. Adds the classic
+     * layout above the new diary and below the Diary tab's tab bar, if there is one.
      */
-    static void attach(Activity activity, boolean tabMode) {
+    public static void onDiaryCreated(Activity activity) {
         if (!enabled()) return;
         try {
+            boolean tabMode = activity.getIntent().getBooleanExtra(DiaryTabPatch.EXTRA_DIARY_TAB, false);
             new ClassicDiary(activity, tabMode).install();
         } catch (Exception ex) {
             Logger.printException(() -> "ClassicDiary attach failure", ex);

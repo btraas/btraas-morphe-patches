@@ -382,9 +382,11 @@ def check_classic_diary_move(device, package):
     try:
         open_classic_diary(device, package)
         rows = classic_diary_rows(device)
-        # The first food entry: a meal header, its calories, then the entry's name.
+        # The first food entry: a meal header, its calories, then the entry's name. An empty
+        # meal has 0 calories and ADD FOOD instead.
         entry = next((rows[i] for i in range(2, len(rows))
-                      if rows[i - 2][1] in MEALS and rows[i - 1][1].replace(",", "").isdigit()), None)
+                      if rows[i - 2][1] in MEALS and rows[i - 1][1].replace(",", "").isdigit()
+                      and rows[i - 1][1] != "0" and rows[i][1] != "ADD FOOD"), None)
         expect(entry is not None, "No food entry in the Classic diary to move")
         source, name, node = entry
         target = next(m for m in MEALS if m != source)
