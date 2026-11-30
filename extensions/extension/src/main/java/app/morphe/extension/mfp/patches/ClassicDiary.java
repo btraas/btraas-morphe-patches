@@ -32,6 +32,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.mfp.settings.Settings;
+import app.morphe.extension.mfp.Reflection;
 import app.morphe.extension.shared.Logger;
 
 /**
@@ -905,7 +906,7 @@ public final class ClassicDiary {
                 for (Field serviceField : navigator.getClass().getDeclaredFields()) {
                     if (Modifier.isStatic(serviceField.getModifiers())) continue;
                     serviceField.setAccessible(true);
-                    Object service = unwrapLazy(serviceField.get(navigator));
+                    Object service = Reflection.unwrapLazy(serviceField.get(navigator));
                     if (!serviceClass.isInstance(service)) continue;
                     Object entry = get.invoke(service, entryId);
                     if (entry == null) {
@@ -957,7 +958,7 @@ public final class ClassicDiary {
                         for (Field field : type.getDeclaredFields()) {
                             if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
                             field.setAccessible(true);
-                            Object value = unwrapLazy(field.get(object));
+                            Object value = Reflection.unwrapLazy(field.get(object));
                             if (value == null || !seen.add(value)) continue;
                             if (test.test(value)) return value;
                             next.add(value);
@@ -971,25 +972,6 @@ public final class ClassicDiary {
         }
         return null;
     }
-
-    /** Resolves dependency injection Lazy values (an interface with only get()). */
-    private static Object unwrapLazy(Object value) {
-        if (value == null) return null;
-        for (Class<?> type : value.getClass().getInterfaces()) {
-            Method[] methods = type.getDeclaredMethods();
-            if (methods.length == 1 && methods[0].getName().equals("get")
-                    && methods[0].getParameterTypes().length == 0) {
-                try {
-                    methods[0].setAccessible(true);
-                    Object resolved = methods[0].invoke(value);
-                    if (resolved != null) return resolved;
-                } catch (Exception ignored) {
-                }
-            }
-        }
-        return value;
-    }
-
     /**
      * Sets the app wide active diary date that older screens (water, exercise, notes) use.
      * The session interface has a setter taking a Date and getters returning one.

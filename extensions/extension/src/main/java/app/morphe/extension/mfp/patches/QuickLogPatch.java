@@ -23,6 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import app.morphe.extension.mfp.settings.Settings;
+import app.morphe.extension.mfp.Reflection;
 import app.morphe.extension.shared.Logger;
 
 /**
@@ -328,11 +329,7 @@ public final class QuickLogPatch {
                 Logger.printDebug(() -> "Quick log undo: diary day date or diary service not found, Today may not refresh");
                 return;
             }
-            try {
-                Method get = service.getClass().getMethod("get");
-                if (get.getParameterTypes().length == 0) service = get.invoke(service);
-            } catch (NoSuchMethodException ignored) {
-            }
+            service = Reflection.unwrapLazy(service);
             service.getClass().getMethod(dayChangedMethod(), java.util.Date.class).invoke(service, date);
         } catch (Exception ex) {
             Logger.printException(() -> "Quick log undo refresh failure", ex);
@@ -347,8 +344,7 @@ public final class QuickLogPatch {
         undoExecutor.execute(() -> {
             try {
                 waitForServerId(foodEntry);
-                Method delete = findMethod(diaryDay.getClass(), deleteMethod(), foodEntry);
-                if (delete == null) throw new NoSuchMethodException(deleteMethod());
+                Method delete = Reflection.methodFor(diaryDay.getClass(), deleteMethod(), foodEntry);
                 delete.invoke(diaryDay, foodEntry);
                 reportDayChanged(diaryDay);
                 main.post(QuickLogPatch::reloadScreen);
@@ -371,8 +367,8 @@ public final class QuickLogPatch {
      */
     private static void waitForServerId(Object foodEntry) {
         try {
-            if (longField(foodEntry, "masterDatabaseId") > 0 || appContext == null) return;
-            long localId = longField(foodEntry, "localId");
+            if (Reflection.field(foodEntry.getClass(), "masterDatabaseId").getLong(foodEntry) > 0 || appContext == null) return;
+            long localId = Reflection.field(foodEntry.getClass(), "localId").getLong(foodEntry);
             String[] args = {String.valueOf(localId)};
             try (android.database.sqlite.SQLiteDatabase db = android.database.sqlite.SQLiteDatabase.openDatabase(
                     appContext.getDatabasePath("myfitnesspal.db").getPath(), null,
@@ -390,31 +386,5 @@ public final class QuickLogPatch {
         } catch (Exception ex) {
             Logger.printException(() -> "Quick log undo wait failure", ex);
         }
-    }
-
-    private static long longField(Object object, String name) throws ReflectiveOperationException {
-        for (Class<?> c = object.getClass(); c != null; c = c.getSuperclass()) {
-            try {
-                java.lang.reflect.Field field = c.getDeclaredField(name);
-                field.setAccessible(true);
-                return field.getLong(object);
-            } catch (NoSuchFieldException ignored) {
-            }
-        }
-        throw new NoSuchFieldException(name);
-    }
-
-    /** The method with this name that takes the argument, public or not, in the class or its superclasses. */
-    private static Method findMethod(Class<?> type, String name, Object argument) {
-        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
-            for (Method method : c.getDeclaredMethods()) {
-                if (method.getName().equals(name) && method.getParameterTypes().length == 1
-                        && method.getParameterTypes()[0].isInstance(argument)) {
-                    method.setAccessible(true);
-                    return method;
-                }
-            }
-        }
-        return null;
     }
 }

@@ -2,16 +2,13 @@ package app.morphe.extension.mfp.patches;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -61,7 +58,7 @@ public final class DiaryTabPatch {
      */
     static void onMainTabTapped(Activity activity, Object tab) {
         mainActivity = new WeakReference<>(activity);
-        if (!TAB_DIARY.equals(TabFields.name(tab))) lastMainTab = tab;
+        if (!TAB_DIARY.equals(TabBarPatch.tabName(tab))) lastMainTab = tab;
     }
 
     static void openDiaryAsTab(Activity activity, String diaryActivity) {
@@ -130,11 +127,6 @@ public final class DiaryTabPatch {
         }
     }
 
-    private static int dp(Activity activity, float value) {
-        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
-                activity.getResources().getDisplayMetrics()));
-    }
-
     /**
      * Adds the app's own tab bar view to the diary, so it looks and behaves the same as on
      * the main screen. The view builds its tab list with the main screen view model, created
@@ -145,7 +137,7 @@ public final class DiaryTabPatch {
         Object diaryTab = null;
         if (tabList != null) {
             for (Object tab : tabList) {
-                if (TAB_DIARY.equals(TabFields.name(tab))) diaryTab = tab;
+                if (TAB_DIARY.equals(TabBarPatch.tabName(tab))) diaryTab = tab;
             }
         }
         if (diaryTab == null) return;
@@ -293,25 +285,6 @@ public final class DiaryTabPatch {
             }
         } catch (Exception ex) {
             Logger.printException(() -> "setSelectedTab failure", ex);
-        }
-    }
-
-    /** Reads the fields of a bottom tab bar item. */
-    static final class TabFields {
-        private static Field field(Object tab, Class<?> type, int index) throws Exception {
-            int i = 0;
-            for (Field f : tab.getClass().getSuperclass().getDeclaredFields()) {
-                if (Modifier.isStatic(f.getModifiers()) || f.getType() != type) continue;
-                if (i++ == index) {
-                    f.setAccessible(true);
-                    return f;
-                }
-            }
-            return null;
-        }
-
-        static String name(Object tab) {
-            return TabBarPatch.tabName(tab);
         }
     }
 

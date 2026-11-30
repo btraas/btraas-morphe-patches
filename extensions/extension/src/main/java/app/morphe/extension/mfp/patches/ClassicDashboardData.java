@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import app.morphe.extension.mfp.Reflection;
 import app.morphe.extension.shared.Logger;
 
 /**
@@ -184,37 +185,15 @@ final class ClassicDashboardData {
     private Object service(String key) {
         try {
             Object app = activity.getApplication();
-            Field componentField = findField(app.getClass(), name("component"));
+            Field componentField = Reflection.field(app.getClass(), name("component"));
             Object component = componentField.get(app);
-            Field providerField = findField(component.getClass(), name(key));
+            Field providerField = Reflection.field(component.getClass(), name(key));
             Object provider = providerField.get(component);
             return provider.getClass().getMethod("get").invoke(provider);
         } catch (Exception ex) {
             Logger.printDebug(() -> "ClassicDashboard service " + key + " unavailable: " + ex);
             return null;
         }
-    }
-
-    private static Field findField(Class<?> type, String name) throws NoSuchFieldException {
-        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
-            try {
-                Field field = c.getDeclaredField(name);
-                field.setAccessible(true);
-                return field;
-            } catch (NoSuchFieldException ignored) {
-            }
-        }
-        throw new NoSuchFieldException(name);
-    }
-
-    private static Object unwrapLazy(Object value) {
-        if (value == null) return null;
-        try {
-            Method get = value.getClass().getMethod("get");
-            if (get.getParameterTypes().length == 0) return get.invoke(value);
-        } catch (Exception ignored) {
-        }
-        return value;
     }
 
     // Diary day: nutrients, goals, exercise, meals.
@@ -293,14 +272,14 @@ final class ClassicDashboardData {
         for (Field field : dayClass.getDeclaredFields()) {
             if (!field.getName().equals("nutrientGoalService")) continue;
             field.setAccessible(true);
-            Object goalService = unwrapLazy(field.get(day));
+            Object goalService = Reflection.unwrapLazy(field.get(day));
             for (Method method : goalService.getClass().getMethods()) {
                 Class<?>[] params = method.getParameterTypes();
                 if (params.length == 1 && params[0] == Date.class
                         && method.getReturnType().getName().equals("com.myfitnesspal.data.goals.model.MfpDailyGoal")) {
                     Object goal = method.invoke(goalService, date);
                     if (goal != null) {
-                        Field assign = findField(goal.getClass(), "assignExerciseEnergy");
+                        Field assign = Reflection.field(goal.getClass(), "assignExerciseEnergy");
                         Object value = assign.get(goal);
                         exerciseCounted = value == null || !"off".equalsIgnoreCase(value.toString());
                     }
@@ -348,7 +327,7 @@ final class ClassicDashboardData {
             for (Field field : c.getDeclaredFields()) {
                 if (field.getName().equals("stepService")) {
                     field.setAccessible(true);
-                    stepService = unwrapLazy(field.get(activity));
+                    stepService = Reflection.unwrapLazy(field.get(activity));
                 }
             }
         }
@@ -371,7 +350,7 @@ final class ClassicDashboardData {
         }
         hasStepSource = source != null;
         if (source == null) return;
-        Object goal = findField(source.getClass(), "stepGoal").get(source);
+        Object goal = Reflection.field(source.getClass(), "stepGoal").get(source);
         int goalValue = goal instanceof Number ? ((Number) goal).intValue() : 0;
         stepGoal = goalValue > 0 ? goalValue : 10000;
         if (stepsForDay != null) {
@@ -402,7 +381,7 @@ final class ClassicDashboardData {
 
     private static int stepCount(Object metadata) {
         try {
-            Object value = findField(metadata.getClass(), "steps").get(metadata);
+            Object value = Reflection.field(metadata.getClass(), "steps").get(metadata);
             return value instanceof Number ? ((Number) value).intValue() : 0;
         } catch (Exception ex) {
             return 0;
@@ -512,7 +491,7 @@ final class ClassicDashboardData {
         for (Field field : netCarbsService.getClass().getDeclaredFields()) {
             if (Modifier.isStatic(field.getModifiers())) continue;
             field.setAccessible(true);
-            Object premium = unwrapLazy(field.get(netCarbsService));
+            Object premium = Reflection.unwrapLazy(field.get(netCarbsService));
             if (premium == null) continue;
             try {
                 Method has = premium.getClass().getMethod(name("premiumHas"), featureClass);
@@ -532,7 +511,7 @@ final class ClassicDashboardData {
                 if (method.getParameterTypes().length == 0
                         && method.getReturnType().getName().equals("com.myfitnesspal.servicecore.model.MfpAccount")) {
                     Object account = method.invoke(user);
-                    Object created = account == null ? null : findField(account.getClass(), "createdAt").get(account);
+                    Object created = account == null ? null : Reflection.field(account.getClass(), "createdAt").get(account);
                     if (created != null) {
                         LocalDate date = LocalDate.parse(created.toString().substring(0, 10));
                         daysSinceRegistration = (int) java.time.temporal.ChronoUnit.DAYS.between(date, LocalDate.now());

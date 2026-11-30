@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 import app.morphe.extension.mfp.patches.GmsCoreSupportPatch;
+import app.morphe.extension.mfp.Reflection;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceUtils;
 
@@ -144,11 +145,9 @@ public class GoogleSignInBridgeActivity extends Activity {
 
         String[] names = handlerNames().split(",");
         if (names.length != 2) throw new IllegalStateException("Sign-in handler names missing");
-        Method getter = findMethod(login.getClass(), names[0], 0);
-        getter.setAccessible(true);
+        Method getter = Reflection.method(login.getClass(), names[0], 0);
         Object viewModel = getter.invoke(login);
-        Method handler = findMethod(viewModel.getClass(), names[1], 2);
-        handler.setAccessible(true);
+        Method handler = Reflection.method(viewModel.getClass(), names[1], 2);
         handler.invoke(viewModel, loginFlag, googleData);
     }
 
@@ -225,15 +224,6 @@ public class GoogleSignInBridgeActivity extends Activity {
     private void fail() {
         Toast.makeText(this, "Google sign-in failed", Toast.LENGTH_LONG).show();
         finish();
-    }
-
-    private static Method findMethod(Class<?> type, String name, int parameters) throws NoSuchMethodException {
-        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
-            for (Method method : c.getDeclaredMethods()) {
-                if (method.getName().equals(name) && method.getParameterTypes().length == parameters) return method;
-            }
-        }
-        throw new NoSuchMethodException(name);
     }
 
     @Override
