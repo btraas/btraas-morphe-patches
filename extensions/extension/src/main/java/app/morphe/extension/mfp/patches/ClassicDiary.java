@@ -783,6 +783,8 @@ public final class ClassicDiary {
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
+                // Stop if the screen closed, so this does not hold on to it.
+                if (activity.isFinishing() || activity.isDestroyed()) return;
                 boolean moved = meal.equals(entryMeals.get(entryId));
                 if (!moved && System.currentTimeMillis() - start < 5000) {
                     handler.postDelayed(this, 200);
@@ -865,15 +867,22 @@ public final class ClassicDiary {
     /**
      * Deletes an exercise entry with the diary service (a navigator of the screen holds it):
      * service.get(localId) and service.delete(entry), with the names found during patching.
-     * The entry is then deleted on the server by the next sync. Nothing is deleted if the
-     * service or its methods are not found.
+     * The entry is then deleted on the server by the next sync. If the service or its methods
+     * are not found, nothing is deleted and a message says so.
      */
     private void deleteExercise(long entryId) {
+        if (!tryDeleteExercise(entryId)) {
+            Toast.makeText(activity, "Could not delete exercise", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** @return If the exercise was deleted. */
+    private boolean tryDeleteExercise(long entryId) {
         try {
             String[] names = exerciseServiceNames().split(",");
             if (names.length != 3) {
                 Logger.printDebug(() -> "ClassicDiary deleteExercise: service names missing");
-                return;
+                return false;
             }
             ClassLoader loader = activity.getClassLoader();
             Class<?> serviceClass = Class.forName(names[0], true, loader);
@@ -899,15 +908,20 @@ public final class ClassicDiary {
                     Object service = unwrapLazy(serviceField.get(navigator));
                     if (!serviceClass.isInstance(service)) continue;
                     Object entry = get.invoke(service, entryId);
-                    if (entry != null) delete.invoke(service, entry);
+                    if (entry == null) {
+                        Logger.printDebug(() -> "ClassicDiary deleteExercise: entry " + entryId + " not found");
+                        return false;
+                    }
+                    delete.invoke(service, entry);
                     sendEvent("Resumed");
-                    return;
+                    return true;
                 }
             }
             Logger.printDebug(() -> "ClassicDiary deleteExercise: diary service not found");
         } catch (Exception ex) {
             Logger.printException(() -> "ClassicDiary deleteExercise failure", ex);
         }
+        return false;
     }
 
     // endregion

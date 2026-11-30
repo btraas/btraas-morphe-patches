@@ -132,6 +132,10 @@ public class GoogleSignInBridgeActivity extends Activity {
         Activity login = loginActivity.get();
         if (login == null || login.isFinishing()) return;
         SignInAccount values = SignInAccount.read(account);
+        // MyFitnessPal's server signs in with the ID token, so the account is no use without one.
+        if (values.idToken == null || values.idToken.isEmpty()) {
+            throw new IllegalStateException("Google account has no ID token");
+        }
         Object googleData = Class.forName(CLASS_GOOGLE_DATA, true, getClassLoader())
                 .getConstructor(String.class, String.class, String.class, String.class, String.class,
                         String.class, String.class)
@@ -139,6 +143,7 @@ public class GoogleSignInBridgeActivity extends Activity {
                         values.familyName, values.photoUrl, null);
 
         String[] names = handlerNames().split(",");
+        if (names.length != 2) throw new IllegalStateException("Sign-in handler names missing");
         Method getter = findMethod(login.getClass(), names[0], 0);
         getter.setAccessible(true);
         Object viewModel = getter.invoke(login);
@@ -153,6 +158,8 @@ public class GoogleSignInBridgeActivity extends Activity {
      * under a fixed number, which is how GmsCore sends it to the app.
      */
     static final class SignInAccount {
+        /** The field number of a SafeParcelable's header. */
+        private static final int OBJECT_HEADER = 0x4F45;
         private static final int ID_TOKEN = 3;
         private static final int EMAIL = 4;
         private static final int DISPLAY_NAME = 5;
@@ -162,18 +169,23 @@ public class GoogleSignInBridgeActivity extends Activity {
 
         String idToken, email, displayName, photoUrl, givenName, familyName;
 
+        /** @throws IllegalArgumentException If the parcel is not a SafeParcelable as expected. */
         static SignInAccount read(Parcelable account) {
             SignInAccount values = new SignInAccount();
             Parcel parcel = Parcel.obtain();
             try {
                 account.writeToParcel(parcel, 0);
                 parcel.setDataPosition(0);
-                int end = readSize(parcel, parcel.readInt());
-                end += parcel.dataPosition();
+                int objectHeader = parcel.readInt();
+                if ((objectHeader & 0xFFFF) != OBJECT_HEADER) {
+                    throw new IllegalArgumentException("Not a SafeParcelable: header " + Integer.toHexString(objectHeader));
+                }
+                int end = checkedEnd(parcel, readSize(parcel, objectHeader), parcel.dataSize());
                 while (parcel.dataPosition() < end) {
                     int header = parcel.readInt();
                     int size = readSize(parcel, header);
                     int start = parcel.dataPosition();
+                    checkedEnd(parcel, size, end);
                     switch (header & 0xFFFF) {
                         case ID_TOKEN -> values.idToken = parcel.readString();
                         case EMAIL -> values.email = parcel.readString();
@@ -192,6 +204,16 @@ public class GoogleSignInBridgeActivity extends Activity {
                 parcel.recycle();
             }
             return values;
+        }
+
+        /**
+         * @return Where a value of this size that starts here ends.
+         * @throws IllegalArgumentException If it would end past the limit.
+         */
+        private static int checkedEnd(Parcel parcel, int size, int limit) {
+            int end = parcel.dataPosition() + size;
+            if (size < 0 || end > limit) throw new IllegalArgumentException("Bad SafeParcelable size " + size);
+            return end;
         }
 
         /** A SafeParcelable field size: in the header, or in the next int when too large. */

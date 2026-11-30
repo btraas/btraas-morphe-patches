@@ -54,6 +54,9 @@ public class MorpheSettingsActivity extends Activity {
      */
     private static Map<Setting<?>, Object> startValues;
 
+    /** The values of the restart settings when this screen opened. */
+    private Map<Setting<?>, Object> openValues;
+
     /** Remembers the light or dark mode of the app screen that opens the settings. */
     public static void rememberNightMode(Context context) {
         int night = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
@@ -84,6 +87,7 @@ public class MorpheSettingsActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         rememberStartValues();
+        openValues = currentValues();
         String screen = getIntent().getStringExtra(EXTRA_SCREEN);
         String title = SCREEN_TODAY_LAYOUT.equals(screen) ? "Customize Today tab" : "MFP Morphe";
         setTitle(title);
@@ -107,7 +111,7 @@ public class MorpheSettingsActivity extends Activity {
         setContentView(root);
 
         // Status and navigation bar icons dark on a light screen, light on a dark one.
-        if (android.os.Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+        if (getWindow().getInsetsController() != null) {
             boolean light = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                     != Configuration.UI_MODE_NIGHT_YES;
             int bars = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
@@ -147,7 +151,7 @@ public class MorpheSettingsActivity extends Activity {
 
     /** Leaves the settings, first offering to restart when a changed setting needs one. */
     private void close() {
-        if (getIntent().getStringExtra(EXTRA_SCREEN) != null || !restartNeeded()) {
+        if (getIntent().getStringExtra(EXTRA_SCREEN) != null || !restartNeeded(openValues)) {
             finish();
             return;
         }
@@ -160,15 +164,26 @@ public class MorpheSettingsActivity extends Activity {
     }
 
     private static void rememberStartValues() {
-        if (startValues != null) return;
-        startValues = new HashMap<>();
-        for (Setting<?> setting : rebootSettings()) startValues.put(setting, setting.get());
+        if (startValues == null) startValues = currentValues();
     }
 
-    private static boolean restartNeeded() {
-        if (startValues == null) return false;
+    private static Map<Setting<?>, Object> currentValues() {
+        Map<Setting<?>, Object> values = new HashMap<>();
+        for (Setting<?> setting : rebootSettings()) values.put(setting, setting.get());
+        return values;
+    }
+
+    /**
+     * If a restart setting changed on this visit and differs from the value the app runs with.
+     * A restart declined on an earlier visit is not asked again unless something changes.
+     */
+    private static boolean restartNeeded(Map<Setting<?>, Object> openValues) {
+        if (startValues == null || openValues == null) return false;
         for (Map.Entry<Setting<?>, Object> entry : startValues.entrySet()) {
-            if (!Objects.equals(entry.getKey().get(), entry.getValue())) return true;
+            Object now = entry.getKey().get();
+            if (!Objects.equals(now, openValues.get(entry.getKey())) && !Objects.equals(now, entry.getValue())) {
+                return true;
+            }
         }
         return false;
     }
