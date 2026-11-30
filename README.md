@@ -4,15 +4,11 @@ Patches for use with [Morphe](https://morphe.software).
 
 ## ❓ About
 
-Patches for MyFitnessPal and more: the classic dashboard and diary, a configurable tab bar
-and Today tab, hidden ads and premium promotions, and custom weekly goals.
+Patches for Google Home, MyFitnessPal and Yahoo Fantasy Sports. See the [patches list](#-patches-list).
+Google sign-in needs [microG](https://morphe.software/microg).
 
 These patches are not piracy and do not unlock paid features. They add customization and new
 features that complement the apps as they are, for free and paid users alike.
-
-Google sign-in in a patched MyFitnessPal needs [microG](https://morphe.software/microg)
-(include the "GmsCore support" patch). Facebook sign-in cannot work in a patched app;
-sign in with email and password instead.
 
 ### How to use these patches
 
@@ -25,9 +21,62 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
+> `main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**18 patches** across **3 apps**
 
-The patch list is added here with the first release.
+### All apps
 
+| # | App | Highlights | Patches | Version | Package |
+|---|---|---|---|---|---|
+| 1 | <img src="https://publicmetadata.co.uk/com.google.android.apps.chromecast.app" width="24" height="24" align="absmiddle" alt=""> [**Google Home**](#google-home-comgoogleandroidappschromecastapp) | Longer video event retention | 1 | `4.39.10.1` | [`com.google.android.apps.chromecast.app`](https://play.google.com/store/apps/details?id=com.google.android.apps.chromecast.app) |
+| 2 | <img src="https://publicmetadata.co.uk/com.myfitnesspal.android" width="24" height="24" align="absmiddle" alt=""> [**MyFitnessPal**](#myfitnesspal-commyfitnesspalandroid) | Classic UI, hide ads | 10 | `experimental 26.46.0` | [`com.myfitnesspal.android`](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
+| 3 | <img src="https://publicmetadata.co.uk/com.yahoo.mobile.client.android.fantasyfootball" width="24" height="24" align="absmiddle" alt=""> [**Yahoo Fantasy Sports**](#yahoo-fantasy-sports-comyahoomobileclientandroidfantasyfootball) | Classic UI, hide ads and specific sports | 7 | `experimental 12.13.1` | [`com.yahoo.mobile.client.android.fantasyfootball`](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.fantasyfootball) |
+
+### Patches by app
+
+#### Google Home (com.google.android.apps.chromecast.app)
+
+<img src="https://publicmetadata.co.uk/com.google.android.apps.chromecast.app" width="48" height="48" alt="">
+
+**Supported versions:** `4.39.10.1`
+
+| Patch | Details |
+|---|---|
+| **Save camera events** | Saves camera events on the device: their details and snapshots for a number of days, and optionally their video for a number of hours. Set the times in Morphe settings. |
+
+#### MyFitnessPal (com.myfitnesspal.android)
+
+<img src="https://publicmetadata.co.uk/com.myfitnesspal.android" width="48" height="48" alt="">
+
+**Supported versions:** `experimental 26.46.0`
+
+| Patch | Details |
+|---|---|
+| [**Classic dashboard**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/dashboard/ClassicDashboardPatch.kt) | Adds an option to show the dashboard from before April 2026, replacing the Today tab. |
+| [**Custom weekly goal**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/CustomWeeklyGoalPatch.kt) | Adds options to enter a custom weekly goal, such as losing 2.5 lb per week, to the Weekly Goal pop-up and the Welcome back screen's Goal pace. |
+| [**Customize Today tab**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/today/CustomizeTodayPatch.kt) | Adds options to show, hide and reorder the sections of the Today tab. |
+| [**Customize tab bar**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/tabbar/TabBarPatch.kt) | Adds options to show or hide tab bar items, and a Diary tab that opens the full diary. |
+| [**Fix Goals screen crash**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/FixGoalsScreenCrashPatch.kt) | Fixes a crash when opening Goals (Manage my goals) while today's goals are not yet saved on the phone, such as on a new account. |
+| [**Hide ads**](patches/src/main/kotlin/app/morphe/patches/mfp/ad/HideAdsPatch.kt) | Adds an option to hide ads. |
+| [**Hide premium promotions**](patches/src/main/kotlin/app/morphe/patches/mfp/premium/HidePremiumPromotionsPatch.kt) | Adds an option to hide premium pop-ups shown at launch and after registration, promo cards and nudges. |
+| [**Hide recipe suggestions**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/recipes/HideRecipeSuggestionsPatch.kt) | Adds an option to hide recipe suggestions, such as "Need more protein?". |
+| [**Prevent double logging**](patches/src/main/kotlin/app/morphe/patches/mfp/logging/QuickLogPatch.kt) | Ignores a second tap on a quick log + button within 2 seconds, and its vibration, so an item isn't logged twice by accident. |
+| [**Undo quick log**](patches/src/main/kotlin/app/morphe/patches/mfp/logging/QuickLogPatch.kt) | After a quick log with a + button, shows Undo for a few seconds to remove the item again. |
+
+#### Yahoo Fantasy Sports (com.yahoo.mobile.client.android.fantasyfootball)
+
+<img src="https://publicmetadata.co.uk/com.yahoo.mobile.client.android.fantasyfootball" width="48" height="48" alt="">
+
+**Supported versions:** `experimental 12.13.1`
+
+| Patch | Details |
+|---|---|
+| [**Classic players list**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/players/ClassicPlayersListPatch.kt) | Adds a switch to the Morphe settings to bring back the league's Players tab from before May 2026, with Top Available Players and its full list and filters. |
+| [**Customize home screen**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/home/HomeItemsPatch.kt) | Adds switches to the Morphe settings to hide parts of the home screen, such as the promo banners and the shop button. |
+| [**Disable league tab swiping**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/league/LeagueTabSwipePatch.kt) | Adds a switch to the Morphe settings to stop swiping from moving between the Team, Standings, Players and League tabs, so wide tables scroll sideways instead. |
+| [**Game start reminder**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/notifications/GameReminderPatch.kt) | Adds a notification 30 minutes before the first game of the day that your players play in, if you have not opened one of your teams yet that day. Game times come from ESPN's public scoreboard, which is sent only the sport and the date. |
+| [**Hide ads**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/ads/HideAdsPatch.kt) | Hides ads, including video ads. Can be turned off in the Morphe settings. |
+| [**Hide sports**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/sports/HideSportsPatch.kt) | Adds switches to the Morphe settings to hide a sport from the app. |
+| [**Remember Players filters**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/players/PlayersFiltersPatch.kt) | Opens the Players tab with the filters last used for each sport, such as the stats period and position, instead of the defaults. Also works with the Classic players list. |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally
@@ -39,7 +88,10 @@ The patch list is added here with the first release.
 
 See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.
 
-Before declaring support for a new MyFitnessPal release, run the [runtime tests](tests/runtime/README.md).
+Before declaring support for a new app release, run its tests:
+
+- MyFitnessPal: [runtime tests](tests/runtime/README.md)
+- Yahoo Fantasy Sports: [compatibility check](tests/yahoofantasy/README.md)
 
 ## ⚠️ Disclaimer
 
@@ -59,7 +111,7 @@ use only**.
   liability for any consequence of using these patches and give no guarantee that they work on
   any particular app or version
 - **No affiliation.** This project is not affiliated with, endorsed by or connected to Google,
-  MyFitnessPal, Morphe, ReVanced or any app developer. All trademarks belong to their respective owners
+  MyFitnessPal, Yahoo, Morphe, ReVanced or any app developer. All trademarks belong to their respective owners
 - **Takedown requests.** If you are a rights holder and believe something here infringes your
   rights, open an issue naming the exact file or patch and describing the concern. It will be
   reviewed promptly and in good faith
