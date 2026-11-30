@@ -17,6 +17,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.string
 
 private const val EXTENSION_CLASS =
     "Lapp/morphe/extension/mfp/patches/CustomWeeklyGoalPatch;"
@@ -72,10 +77,49 @@ internal object CalorieGoalFingerprint : Fingerprint(
     )
 )
 
+private const val GOAL_PACE =
+    "Lcom/myfitnesspal/feature/welcomeback/util/GoalPaceInformation;"
+
+/** Welcome back screen: goal pace id to pounds per week, from the app's options. */
+internal object WelcomeBackPoundsFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "F",
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(app.morphe.patcher.methodCall(definingClass = GOAL_PACE, returnType = "F")),
+)
+
+/** Welcome back screen: pounds per week to goal pace id, "maintain_weight" if no option matches. */
+internal object WelcomeBackIdFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("F"),
+    filters = listOf(app.morphe.patcher.methodCall(definingClass = GOAL_PACE, returnType = "F")),
+)
+
+/** Welcome back screen state, toString. Its constructor takes the Goal pace text third. */
+internal object WelcomeBackStateFingerprint : Fingerprint(
+    name = "toString",
+    filters = listOf(string("WelcomeBackData(currentWeightValue=")),
+)
+
+/** Welcome back bottom sheet (options, sheet, title, footer, selected id), toString. */
+internal object WelcomeBackSheetFingerprint : Fingerprint(
+    name = "toString",
+    filters = listOf(string("WelcomeBottomSheetData(optionList=")),
+)
+
+internal object WelcomeBackActivityOnCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/myfitnesspal/feature/welcomeback/ui/activity/WelcomeBackActivity;",
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;"),
+)
+
 @Suppress("unused")
 val customWeeklyGoalPatch = bytecodePatch(
     name = "Custom weekly goal",
-    description = "Adds options to the Weekly Goal pop-up to enter a custom amount, such as losing 2.5 lb per week."
+    description = "Adds options to enter a custom weekly goal, such as losing 2.5 lb per week, " +
+        "to the Weekly Goal pop-up and the Welcome back screen's Goal pace."
 ) {
     compatibleWith(COMPATIBILITY_MFP)
 
@@ -184,6 +228,94 @@ val customWeeklyGoalPatch = bytecodePatch(
                     "invoke-static { p0 }, $EXTENSION_CLASS->beforeCalorieGoalCalculated(Ljava/lang/Object;)V"
                 )
             }
+        }
+
+        // Welcome back screen: custom amounts in its Goal pace sheet.
+        WelcomeBackPoundsFingerprint.method.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->welcomeBackPounds(Ljava/lang/String;)Ljava/lang/Float;
+                move-result-object v0
+                if-eqz v0, :original
+                invoke-virtual { v0 }, Ljava/lang/Float;->floatValue()F
+                move-result v0
+                return v0
+                :original
+                nop
+            """
+        )
+        WelcomeBackIdFingerprint.method.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->welcomeBackId(F)Ljava/lang/String;
+                move-result-object v0
+                if-eqz v0, :original
+                return-object v0
+                :original
+                nop
+            """
+        )
+
+        val stateType = WelcomeBackStateFingerprint.originalClassDef.type
+        mutableClassDefBy(stateType).methods.filter { it.name == "<init>" && it.parameterTypes.size == 8 }
+            .singleOrNull()?.apply {
+                val textType = parameterTypes[2].toString()
+                addInstructions(
+                    0,
+                    """
+                        invoke-static/range { p3 .. p3 }, $EXTENSION_CLASS->welcomeBackPaceText(Ljava/lang/Object;)Ljava/lang/Object;
+                        move-result-object p3
+                        check-cast p3, $textType
+                    """
+                )
+            } ?: throw PatchException("Welcome back state constructor not found")
+
+        // The screen's event handler builds the bottom sheets and handles a selected option.
+        val sheetType = WelcomeBackSheetFingerprint.originalClassDef.type
+        val handler = Fingerprint(
+            name = "invoke",
+            returnType = "Ljava/lang/Object;",
+            parameters = listOf("Ljava/lang/Object;"),
+            custom = { method, _ ->
+                method.implementation?.instructions?.any { instruction ->
+                    instruction.opcode == Opcode.NEW_INSTANCE &&
+                        ((instruction as ReferenceInstruction).reference as TypeReference).type == sheetType
+                } == true
+            }
+        ).method
+        handler.apply {
+            instructions.withIndex().filter { (_, instruction) ->
+                instruction.opcode == Opcode.INVOKE_DIRECT_RANGE &&
+                    ((instruction as ReferenceInstruction).reference as MethodReference).let {
+                        it.definingClass == sheetType && it.name == "<init>"
+                    }
+            }.map { it.index }.reversed().forEach { index ->
+                val start = getInstruction<RegisterRangeInstruction>(index).startRegister
+                addInstruction(
+                    index,
+                    "invoke-static/range { v${start + 1} .. v${start + 5} }, " +
+                        "$EXTENSION_CLASS->addWelcomeBackOptions(Ljava/util/ArrayList;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)V"
+                )
+            }
+            addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range { p0 .. p1 }, $EXTENSION_CLASS->onWelcomeBackEvent(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v0
+                    if-eqz v0, :original
+                    return-object v0
+                    :original
+                    nop
+                """
+            )
+        }
+
+        WelcomeBackActivityOnCreateFingerprint.method.apply {
+            val returnIndex = instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+            addInstruction(
+                returnIndex,
+                "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onWelcomeBackCreated(Landroid/app/Activity;)V"
+            )
         }
 
         setExtensionIsPatchIncluded(EXTENSION_CLASS)

@@ -20,10 +20,15 @@
     <string name="morphe_mfp_hide_recipe_suggestions_title">Hide recipe suggestions</string>
     <string name="morphe_mfp_hide_recipe_suggestions_summary">Hides recipe suggestions such as \"Need more protein? Browse high protein recipes\"</string>
     <string name="morphe_mfp_custom_weekly_goal_options_title">Custom weekly goal</string>
-    <string name="morphe_mfp_custom_weekly_goal_options_summary">Adds \"Lose a custom amount\" and \"Gain a custom amount\" to Goals, Weekly Goal.</string>
+    <string name="morphe_mfp_custom_weekly_goal_options_summary">Adds \"Lose a custom amount\" and \"Gain a custom amount\" to Goals, Weekly Goal, and to Goal pace on the Welcome back screen.</string>
     <string name="morphe_mfp_classic_dashboard_title">Classic dashboard</string>
     <string name="morphe_mfp_classic_dashboard_tab">Dashboard</string>
     <string name="morphe_mfp_classic_dashboard_summary">Replaces the Today tab with the Dashboard tab from before April 2026</string>
     <string name="morphe_mfp_classic_diary_title">Classic diary</string>
     <string name="morphe_mfp_classic_diary_summary">Shows the diary in the classic layout from before April 2026</string>
+    <string name="morphe_mfp_screen_logging_title">Logging</string>
+    <string name="morphe_mfp_prevent_double_logging_title">Prevent double logging</string>
+    <string name="morphe_mfp_prevent_double_logging_summary">Ignores a second tap on a quick log + button within 2 seconds, and its vibration, so an item isn\'t logged twice by accident</string>
+    <string name="morphe_mfp_quick_log_undo_title">Undo quick log</string>
+    <string name="morphe_mfp_quick_log_undo_summary">After a quick log with a + button, shows Undo for a few seconds to remove the item again</string>
 </resources>

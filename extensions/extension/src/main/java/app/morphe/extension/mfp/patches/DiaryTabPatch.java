@@ -2,22 +2,13 @@ package app.morphe.extension.mfp.patches;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.content.res.TypedArray;
-import android.graphics.drawable.Drawable;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowInsets;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,7 +23,6 @@ import app.morphe.extension.shared.Logger;
 public final class DiaryTabPatch {
     static final String EXTRA_DIARY_TAB = "morphe_diary_tab";
 
-    private static final String TAB_ADD = "add";
     static final String TAB_DIARY = "coach";
 
     /** Tab bar items, set when the app builds its tab bar. */
@@ -68,13 +58,13 @@ public final class DiaryTabPatch {
      */
     static void onMainTabTapped(Activity activity, Object tab) {
         mainActivity = new WeakReference<>(activity);
-        if (!TAB_DIARY.equals(TabFields.name(tab))) lastMainTab = tab;
+        if (!TAB_DIARY.equals(TabBarPatch.tabName(tab))) lastMainTab = tab;
     }
 
     static void openDiaryAsTab(Activity activity, String diaryActivity) {
         // The tab bar highlights a tapped tab by itself. The main screen keeps showing
         // the previous tab under the diary, so highlight that tab again.
-        View mainBar = findTabBar(activity.getWindow().getDecorView());
+        View mainBar = TabBarView.find(activity.getWindow().getDecorView());
         if (mainBar != null && mainBar.getHeight() > 0) {
             int[] location = new int[2];
             mainBar.getLocationOnScreen(location);
@@ -137,23 +127,6 @@ public final class DiaryTabPatch {
         }
     }
 
-    private static int dp(Activity activity, float value) {
-        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
-                activity.getResources().getDisplayMetrics()));
-    }
-
-    private static int themeColor(Activity activity, int attr, int fallback) {
-        TypedArray array = activity.getTheme().obtainStyledAttributes(new int[]{attr});
-        try {
-            return array.getColor(0, fallback);
-        } finally {
-            array.recycle();
-        }
-    }
-
-    private static final String TAB_BAR_VIEW =
-            "com.myfitnesspal.feature.main.ui.bottomNav.BottomNavWithAddButtonView";
-
     /**
      * Adds the app's own tab bar view to the diary, so it looks and behaves the same as on
      * the main screen. The view builds its tab list with the main screen view model, created
@@ -164,7 +137,7 @@ public final class DiaryTabPatch {
         Object diaryTab = null;
         if (tabList != null) {
             for (Object tab : tabList) {
-                if (TAB_DIARY.equals(TabFields.name(tab))) diaryTab = tab;
+                if (TAB_DIARY.equals(TabBarPatch.tabName(tab))) diaryTab = tab;
             }
         }
         if (diaryTab == null) return;
@@ -173,8 +146,8 @@ public final class DiaryTabPatch {
         if (content == null || content.getChildCount() == 0) return;
         View screen = content.getChildAt(0);
 
-        Class<?> barClass = Class.forName(TAB_BAR_VIEW, true, activity.getClassLoader());
-        Class<?> listenerClass = Class.forName(TAB_BAR_VIEW + "$a", true, activity.getClassLoader());
+        Class<?> barClass = Class.forName(TabBarView.CLASS_NAME, true, activity.getClassLoader());
+        Class<?> listenerClass = Class.forName(TabBarView.CLASS_NAME + "$a", true, activity.getClassLoader());
         View bar = (View) barClass.getConstructor(android.content.Context.class).newInstance(activity);
 
         for (Method method : barClass.getMethods()) {
@@ -289,7 +262,7 @@ public final class DiaryTabPatch {
         if (args != null && args.length == 1 && !(args[0] instanceof Boolean)) {
             lastMainTab = args[0];
             Activity main = mainActivity.get();
-            View mainBar = main == null ? null : findTabBar(main.getWindow().getDecorView());
+            View mainBar = main == null ? null : TabBarView.find(main.getWindow().getDecorView());
             if (mainBar != null) setSelectedTab(mainBar, args[0]);
         }
         try {
@@ -299,18 +272,6 @@ public final class DiaryTabPatch {
         } catch (Exception ex) {
             Logger.printException(() -> "forwardToMainScreen failure", ex);
         }
-    }
-
-    private static View findTabBar(View view) {
-        if (view.getClass().getName().equals(TAB_BAR_VIEW)) return view;
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findTabBar(group.getChildAt(i));
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private static void setSelectedTab(View bar, Object tab) {
@@ -324,54 +285,6 @@ public final class DiaryTabPatch {
             }
         } catch (Exception ex) {
             Logger.printException(() -> "setSelectedTab failure", ex);
-        }
-    }
-
-    /** Reads the fields of a bottom tab bar item. */
-    static final class TabFields {
-        private static Field field(Object tab, Class<?> type, int index) throws Exception {
-            int i = 0;
-            for (Field f : tab.getClass().getSuperclass().getDeclaredFields()) {
-                if (Modifier.isStatic(f.getModifiers()) || f.getType() != type) continue;
-                if (i++ == index) {
-                    f.setAccessible(true);
-                    return f;
-                }
-            }
-            return null;
-        }
-
-        static String name(Object tab) {
-            return TabBarPatch.tabName(tab);
-        }
-
-        static int title(Object tab) {
-            try {
-                Field f = field(tab, Integer.class, 0);
-                Integer value = f == null ? null : (Integer) f.get(tab);
-                return value == null ? 0 : value;
-            } catch (Exception ex) {
-                return 0;
-            }
-        }
-
-        // The tab has two int fields: icon, then selected icon.
-        static int icon(Object tab) {
-            try {
-                Field f = field(tab, int.class, 0);
-                return f == null ? 0 : f.getInt(tab);
-            } catch (Exception ex) {
-                return 0;
-            }
-        }
-
-        static int selectedIcon(Object tab) {
-            try {
-                Field f = field(tab, int.class, 1);
-                return f == null ? icon(tab) : f.getInt(tab);
-            } catch (Exception ex) {
-                return icon(tab);
-            }
         }
     }
 

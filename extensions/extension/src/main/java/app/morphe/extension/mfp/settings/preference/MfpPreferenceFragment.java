@@ -14,6 +14,7 @@ import app.morphe.extension.mfp.patches.CustomWeeklyGoalPatch;
 import app.morphe.extension.mfp.patches.HideAdsPatch;
 import app.morphe.extension.mfp.patches.HidePremiumPromotionsPatch;
 import app.morphe.extension.mfp.patches.HideRecipeSuggestionsPatch;
+import app.morphe.extension.mfp.patches.QuickLogPatch;
 import app.morphe.extension.mfp.patches.TabBarPatch;
 import app.morphe.extension.mfp.patches.TodayLayoutPatch;
 import app.morphe.extension.mfp.settings.MorpheSettingsActivity;
@@ -65,6 +66,18 @@ public class MfpPreferenceFragment extends PreferenceFragment {
             }
             if (TabBarPatch.isPatchIncluded()) {
                 layout.addPreference(switchFor(context, Settings.CLASSIC_DIARY));
+            }
+        }
+
+        if (QuickLogPatch.isPreventDoubleLoggingIncluded() || QuickLogPatch.isUndoIncluded()) {
+            PreferenceCategory logging = new PreferenceCategory(context);
+            logging.setTitle(str("morphe_mfp_screen_logging_title"));
+            screen.addPreference(logging);
+            if (QuickLogPatch.isPreventDoubleLoggingIncluded()) {
+                logging.addPreference(switchFor(context, Settings.PREVENT_DOUBLE_LOGGING));
+            }
+            if (QuickLogPatch.isUndoIncluded()) {
+                logging.addPreference(switchFor(context, Settings.QUICK_LOG_UNDO));
             }
         }
 

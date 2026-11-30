@@ -167,59 +167,7 @@ public final class HidePremiumPromotionsPatch {
         windowManager.addView(view, params);
     }
 
-    private static boolean mentionsPremium(Object view) {
-        try {
-            String premium = "premium";
-            for (Class<?> c = view.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-                if (c.getName().startsWith("android.")) break;
-                for (java.lang.reflect.Field field : c.getDeclaredFields()) {
-                    if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
-                    field.setAccessible(true);
-                    Object value = field.get(view);
-                    if (value instanceof CharSequence
-                            && value.toString().toLowerCase(java.util.Locale.ROOT).contains(premium)) {
-                        return true;
-                    }
-                }
-            }
-        } catch (Exception ex) {
-            Logger.printException(() -> "mentionsPremium failure", ex);
-        }
-        return false;
-    }
-
     private static java.util.Set<String> exportLabels;
-
-    /**
-     * Injection point. Called with the content description at the start of the icon composable.
-     *
-     * @return If the icon is a File Export icon (a premium feature) that should not be drawn.
-     */
-    public static boolean hideExportIcon(String contentDescription) {
-        if (contentDescription == null || !hidePremiumFeatures()) return false;
-        if (exportLabels == null) {
-            java.util.Set<String> labels = new java.util.HashSet<>();
-            for (String name : new String[]{"export_content_description",
-                    "single_nutrient_export_content_description", "file_export"}) {
-                int id = app.morphe.extension.shared.ResourceUtils.getStringIdentifier(name);
-                if (id != 0) labels.add(app.morphe.extension.shared.Utils.getContext().getString(id));
-            }
-            exportLabels = labels;
-        }
-        return exportLabels.contains(contentDescription);
-    }
-
-    /**
-     * Injection point. Called after the File Export screen is created.
-     *
-     * @return If the screen was closed, because premium features are hidden.
-     */
-    public static boolean closeFileExport(Activity activity) {
-        if (!hidePremiumFeatures()) return false;
-        activity.finish();
-        activity.overridePendingTransition(0, 0);
-        return true;
-    }
 
     /**
      * Injection point. Called at the start of the "Go Premium" button composables.

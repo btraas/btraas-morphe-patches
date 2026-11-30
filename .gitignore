@@ -132,3 +132,8 @@ node_modules/
 # Ignore IDEA files
 .idea/
 local.properties
+
+# Runtime tests: local settings and output
+tests/runtime/config.local.json
+tests/runtime/output/
+.worktrees/

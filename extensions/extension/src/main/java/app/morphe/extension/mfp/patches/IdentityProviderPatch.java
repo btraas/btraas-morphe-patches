@@ -5,7 +5,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.Utils;
 
 /**
  * The sign-in code finds the app's sign-in data provider by its original authority,
@@ -29,15 +28,23 @@ public final class IdentityProviderPatch {
         String declared = declaredAuthority;
         if (declared == null) {
             declared = findDeclaredAuthority(authority);
+            // Not cached when it could not be looked up yet, so a later call tries again.
+            if (declared == null) return authority;
             declaredAuthority = declared;
         }
         return declared;
     }
 
-    /** The app's own provider authority that contains the original one, renamed or not. */
+    /**
+     * The app's own provider authority that contains the original one, renamed or not.
+     *
+     * @return The authority, the original one if no provider declares it, or null if the app
+     *         context is not available yet.
+     */
     private static String findDeclaredAuthority(String original) {
         try {
-            Context context = Utils.getContext();
+            Context context = context();
+            if (context == null) return null;
             ProviderInfo[] providers = context.getPackageManager()
                     .getPackageInfo(context.getPackageName(), PackageManager.GET_PROVIDERS).providers;
             if (providers != null) {
@@ -53,5 +60,20 @@ public final class IdentityProviderPatch {
             Logger.printException(() -> "findDeclaredAuthority failure", ex);
         }
         return original;
+    }
+
+    /**
+     * The app context. The sign-in data provider asks for its authority while the app starts,
+     * before the extension context is set, so this uses the Application that Android is starting.
+     */
+    private static Context context() {
+        try {
+            Object application = Class.forName("android.app.ActivityThread")
+                    .getMethod("currentApplication").invoke(null);
+            if (application != null) return (Context) application;
+        } catch (Exception ex) {
+            Logger.printException(() -> "currentApplication failure", ex);
+        }
+        return null;
     }
 }

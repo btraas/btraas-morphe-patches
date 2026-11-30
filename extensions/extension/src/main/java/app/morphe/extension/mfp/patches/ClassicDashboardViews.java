@@ -5,7 +5,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.SweepGradient;
 import android.graphics.LinearGradient;
 import android.graphics.Shader;
 import android.view.MotionEvent;
@@ -377,10 +376,6 @@ final class ClassicDashboardViews {
 
         int pageCount() {
             return row.getChildCount();
-        }
-
-        int page() {
-            return page;
         }
 
         @Override

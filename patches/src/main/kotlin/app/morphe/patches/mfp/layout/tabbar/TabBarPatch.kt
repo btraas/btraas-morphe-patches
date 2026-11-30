@@ -12,10 +12,12 @@ import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.morphe.patches.mfp.misc.settings.settingsPatch
 import app.morphe.patches.mfp.shared.Constants.COMPATIBILITY_MFP
+import app.morphe.patches.mfp.shared.Constants.TAB_BAR_VIEW
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -27,6 +29,9 @@ private const val EXTENSION_CLASS =
 
 private const val MAIN_ACTIVITY =
     "Lcom/myfitnesspal/feature/main/ui/MainActivity;"
+
+private const val EXERCISE_ENTRY =
+    "Lcom/myfitnesspal/shared/model/v2/MfpExerciseEntry;"
 
 private const val TAB_LISTENER_INTERFACE =
     "Lcom/myfitnesspal/feature/main/ui/bottomNav/BottomNavWithAddButtonView\$a;"
@@ -87,6 +92,9 @@ val tabBarPatch = bytecodePatch(
     dependsOn(settingsPatch)
 
     execute {
+        // The extension finds the tab bar view by its class name.
+        if (classDefByOrNull(TAB_BAR_VIEW) == null) throw PatchException("Tab bar view $TAB_BAR_VIEW not found")
+
         val coachTabType = CoachTabConstructorFingerprint.originalClassDef.type
         val coachTabField = CoachTabConstructorFingerprint.originalClassDef.fields.first {
             it.type == coachTabType && AccessFlags.STATIC.isSet(it.accessFlags)
@@ -206,6 +214,52 @@ val tabBarPatch = bytecodePatch(
                 val index = instructions.indexOfFirst { it.opcode == Opcode.CONST_STRING }
                 val register = getInstruction<OneRegisterInstruction>(index).registerA
                 replaceInstruction(index, "const-string v$register, \"$eventClasses\"")
+            }
+
+        // Classic diary: the diary service methods that get an exercise entry by its local id and
+        // delete it, found by their text. Passed as "service class,get method,delete method".
+        val deleteExercise = Fingerprint(
+            returnType = "Z",
+            parameters = listOf(EXERCISE_ENTRY),
+            filters = listOf(string("SYNCV2: public deleteExerciseEntryLocally local id = %s"))
+        ).originalMethod
+        val getExercise = Fingerprint(
+            definingClass = deleteExercise.definingClass,
+            returnType = EXERCISE_ENTRY,
+            parameters = listOf("J"),
+            filters = listOf(string("SELECT * FROM exercise_entries WHERE id = ?"))
+        ).originalMethod
+        val serviceClass = deleteExercise.definingClass.let { it.substring(1, it.length - 1).replace('/', '.') }
+
+        mutableClassDefBy("Lapp/morphe/extension/mfp/patches/ClassicDiary;").methods
+            .first { it.name == "exerciseServiceNames" }
+            .apply {
+                val index = instructions.indexOfFirst { it.opcode == Opcode.CONST_STRING }
+                val register = getInstruction<OneRegisterInstruction>(index).registerA
+                replaceInstruction(
+                    index,
+                    "const-string v$register, \"$serviceClass,${getExercise.name},${deleteExercise.name}\""
+                )
+            }
+
+        // Classic diary: the app's "Diary complete!" sheet, the Compose function of the class that
+        // draws the complete diary header: sheet(onDismiss, onViewProgress, modifier, composer, changed).
+        val sheetClass = Fingerprint(filters = listOf(string("complete_diary_header")))
+            .matchAllOrNull()!!.map { it.originalClassDef }.distinct().single()
+        val sheet = sheetClass.methods.single { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.map(CharSequence::toString).let { types ->
+                    types.size == 5 && types[0] == "Lkotlin/jvm/functions/Function0;" &&
+                        types[1] == "Lkotlin/jvm/functions/Function0;" && types[4] == "I"
+                }
+        }
+        val sheetClassName = sheetClass.type.substring(1, sheetClass.type.length - 1).replace('/', '.')
+        mutableClassDefBy("Lapp/morphe/extension/mfp/patches/CompleteDiarySheet;").methods
+            .first { it.name == "sheetFunction" }
+            .apply {
+                val index = instructions.indexOfFirst { it.opcode == Opcode.CONST_STRING }
+                val register = getInstruction<OneRegisterInstruction>(index).registerA
+                replaceInstruction(index, "const-string v$register, \"$sheetClassName,${sheet.name}\"")
             }
 
         setExtensionIsPatchIncluded(EXTENSION_CLASS)

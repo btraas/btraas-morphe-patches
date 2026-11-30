@@ -30,6 +30,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting TAB_BAR_SHOW_PROGRESS = new BooleanSetting("morphe_mfp_tab_bar_show_progress", TRUE, true);
     public static final BooleanSetting TAB_BAR_SHOW_ADD_BUTTON = new BooleanSetting("morphe_mfp_tab_bar_show_add_button", TRUE, true);
 
+    // Logging
+    public static final BooleanSetting PREVENT_DOUBLE_LOGGING = new BooleanSetting("morphe_mfp_prevent_double_logging", TRUE);
+    public static final BooleanSetting QUICK_LOG_UNDO = new BooleanSetting("morphe_mfp_quick_log_undo", TRUE);
+
     // Goals
     public static final BooleanSetting CUSTOM_WEEKLY_GOAL_OPTIONS = new BooleanSetting("morphe_mfp_custom_weekly_goal_options", TRUE);
 
