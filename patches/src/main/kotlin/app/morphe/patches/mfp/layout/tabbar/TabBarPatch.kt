@@ -12,10 +12,12 @@ import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.morphe.patches.mfp.misc.settings.settingsPatch
 import app.morphe.patches.mfp.shared.Constants.COMPATIBILITY_MFP
+import app.morphe.patches.mfp.shared.Constants.TAB_BAR_VIEW
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -90,6 +92,9 @@ val tabBarPatch = bytecodePatch(
     dependsOn(settingsPatch)
 
     execute {
+        // The extension finds the tab bar view by its class name.
+        if (classDefByOrNull(TAB_BAR_VIEW) == null) throw PatchException("Tab bar view $TAB_BAR_VIEW not found")
+
         val coachTabType = CoachTabConstructorFingerprint.originalClassDef.type
         val coachTabField = CoachTabConstructorFingerprint.originalClassDef.fields.first {
             it.type == coachTabType && AccessFlags.STATIC.isSet(it.accessFlags)

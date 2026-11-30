@@ -194,7 +194,7 @@ public final class ClassicDashboard {
         // The tab bar container; the tab bar view itself is taller, with room for the add button.
         int containerId = ResourceUtils.getIdIdentifier("bottomContainer");
         View tabBar = containerId == 0 ? null : root.getRootView().findViewById(containerId);
-        if (tabBar == null) tabBar = findTabBar(root.getRootView());
+        if (tabBar == null) tabBar = TabBarView.find(root.getRootView());
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) root.getLayoutParams();
         if (tabBar != null && tabBar.isShown() && tabBar.getHeight() > 0 && root.getHeight() > 0) {
             // End the dashboard where the tab bar starts.
@@ -230,20 +230,6 @@ public final class ClassicDashboard {
             window.setStatusBarColor(appStatusBarColor);
             appStatusBarColor = null;
         }
-    }
-
-    private static View findTabBar(View view) {
-        if (view.getClass().getName().equals("com.myfitnesspal.feature.main.ui.bottomNav.BottomNavWithAddButtonView")) {
-            return view;
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findTabBar(group.getChildAt(i));
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private void refresh() {
@@ -692,15 +678,10 @@ public final class ClassicDashboard {
         LinearLayout rows = new LinearLayout(activity);
         rows.setOrientation(LinearLayout.VERTICAL);
         for (View row : rowViews) rows.addView(row, barRowParams());
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            float radius = dp(10);
-            rows.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
-                    radius, radius, android.graphics.Shader.TileMode.DECAL));
-            rows.setAlpha(0.5f);
-        } else {
-            // Android 11 and older cannot blur views. Hide the rows so they cannot be read.
-            rows.setVisibility(View.INVISIBLE);
-        }
+        float radius = dp(10);
+        rows.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                radius, radius, android.graphics.Shader.TileMode.DECAL));
+        rows.setAlpha(0.5f);
         body.addView(rows, new FrameLayout.LayoutParams(-1, -1));
 
         TextView pill = text("Go Premium", 17, 0xFF000000, true);
@@ -1145,14 +1126,10 @@ public final class ClassicDashboard {
         ViewGroup group = (ViewGroup) card;
         for (int i = 1; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
-            if (android.os.Build.VERSION.SDK_INT >= 31) {
-                float radius = dp(8);
-                child.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
-                        radius, radius, android.graphics.Shader.TileMode.DECAL));
-                child.setAlpha(0.6f);
-            } else {
-                child.setAlpha(0.2f);
-            }
+            float radius = dp(8);
+            child.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                    radius, radius, android.graphics.Shader.TileMode.DECAL));
+            child.setAlpha(0.6f);
         }
     }
 

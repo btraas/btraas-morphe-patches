@@ -8,11 +8,13 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.string
 import app.morphe.patches.mfp.misc.settings.settingsPatch
 import app.morphe.patches.mfp.shared.Constants.COMPATIBILITY_MFP
+import app.morphe.patches.mfp.shared.Constants.TAB_BAR_VIEW
 import app.morphe.util.ResourceGroup
 import app.morphe.util.copyResources
 import app.morphe.util.setExtensionIsPatchIncluded
@@ -78,6 +80,9 @@ val classicDashboardPatch = bytecodePatch(
     dependsOn(settingsPatch, classicDashboardResourcePatch)
 
     execute {
+        // The extension finds the tab bar view by its class name.
+        if (classDefByOrNull(TAB_BAR_VIEW) == null) throw PatchException("Tab bar view $TAB_BAR_VIEW not found")
+
         // Show the dashboard over the Today tab of the main screen.
         MainActivityOnResumeFingerprint.method.addInstruction(
             0,

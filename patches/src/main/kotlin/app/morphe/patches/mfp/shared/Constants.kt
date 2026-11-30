@@ -17,11 +17,14 @@ internal object Constants {
         targets = listOf(
             AppTarget(
                 version = "26.46.0",
-                minSdk = 28,
+                minSdk = 33,
                 isExperimental = true,
             )
         )
     )
+
+    /** The app's bottom tab bar view, which the extension finds by this name. */
+    const val TAB_BAR_VIEW = "Lcom/myfitnesspal/feature/main/ui/bottomNav/BottomNavWithAddButtonView;"
 
     val LOCALES_MFP = listOf(
         AppLocale("", ""), // Default English locale. Must be first.

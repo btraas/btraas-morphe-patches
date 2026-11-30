@@ -280,23 +280,11 @@ public final class QuickLogPatch {
 
     /** Height of a bottom tab bar on the screen, such as the main screen's, to show Undo above it. */
     private static int bottomBarHeight(ViewGroup content) {
-        View bar = findBottomBar(content.getRootView());
-        if (bar == null) return 0;
+        View bar = TabBarView.find(content.getRootView());
+        if (bar == null || !bar.isShown()) return 0;
         int[] location = new int[2];
         bar.getLocationInWindow(location);
         return Math.max(0, content.getRootView().getHeight() - location[1]);
-    }
-
-    private static View findBottomBar(View view) {
-        if (view.getVisibility() != View.VISIBLE) return null;
-        if (view.getClass().getName().contains("BottomNav")) return view;
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findBottomBar(group.getChildAt(i));
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private static void hideUndo() {
@@ -305,7 +293,10 @@ public final class QuickLogPatch {
         undoBar = new WeakReference<>(null);
     }
 
-    /** Pauses and resumes the screen in front, so screens that reload on resume show the change. */
+    /**
+     * Pauses and resumes the screen in front, so screens that reload on resume show the change.
+     * Needed for Today: it does not reload when the day is reported as changed, only on resume.
+     */
     private static void reloadScreen() {
         Activity activity = resumedActivity.get();
         if (activity == null || activity.isFinishing()) return;

@@ -67,7 +67,7 @@ public final class DiaryTabPatch {
     static void openDiaryAsTab(Activity activity, String diaryActivity) {
         // The tab bar highlights a tapped tab by itself. The main screen keeps showing
         // the previous tab under the diary, so highlight that tab again.
-        View mainBar = findTabBar(activity.getWindow().getDecorView());
+        View mainBar = TabBarView.find(activity.getWindow().getDecorView());
         if (mainBar != null && mainBar.getHeight() > 0) {
             int[] location = new int[2];
             mainBar.getLocationOnScreen(location);
@@ -135,9 +135,6 @@ public final class DiaryTabPatch {
                 activity.getResources().getDisplayMetrics()));
     }
 
-    private static final String TAB_BAR_VIEW =
-            "com.myfitnesspal.feature.main.ui.bottomNav.BottomNavWithAddButtonView";
-
     /**
      * Adds the app's own tab bar view to the diary, so it looks and behaves the same as on
      * the main screen. The view builds its tab list with the main screen view model, created
@@ -157,8 +154,8 @@ public final class DiaryTabPatch {
         if (content == null || content.getChildCount() == 0) return;
         View screen = content.getChildAt(0);
 
-        Class<?> barClass = Class.forName(TAB_BAR_VIEW, true, activity.getClassLoader());
-        Class<?> listenerClass = Class.forName(TAB_BAR_VIEW + "$a", true, activity.getClassLoader());
+        Class<?> barClass = Class.forName(TabBarView.CLASS_NAME, true, activity.getClassLoader());
+        Class<?> listenerClass = Class.forName(TabBarView.CLASS_NAME + "$a", true, activity.getClassLoader());
         View bar = (View) barClass.getConstructor(android.content.Context.class).newInstance(activity);
 
         for (Method method : barClass.getMethods()) {
@@ -273,7 +270,7 @@ public final class DiaryTabPatch {
         if (args != null && args.length == 1 && !(args[0] instanceof Boolean)) {
             lastMainTab = args[0];
             Activity main = mainActivity.get();
-            View mainBar = main == null ? null : findTabBar(main.getWindow().getDecorView());
+            View mainBar = main == null ? null : TabBarView.find(main.getWindow().getDecorView());
             if (mainBar != null) setSelectedTab(mainBar, args[0]);
         }
         try {
@@ -283,18 +280,6 @@ public final class DiaryTabPatch {
         } catch (Exception ex) {
             Logger.printException(() -> "forwardToMainScreen failure", ex);
         }
-    }
-
-    private static View findTabBar(View view) {
-        if (view.getClass().getName().equals(TAB_BAR_VIEW)) return view;
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findTabBar(group.getChildAt(i));
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private static void setSelectedTab(View bar, Object tab) {
