@@ -2,6 +2,7 @@ package app.morphe.extension.yahoofantasy.settings;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceScreen;
@@ -12,6 +13,7 @@ import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.yahoofantasy.patches.HideAdsPatch;
 import app.morphe.extension.yahoofantasy.patches.HideSportsPatch;
 import app.morphe.extension.yahoofantasy.patches.ClassicPlayersListPatch;
+import app.morphe.extension.yahoofantasy.patches.GameReminderPatch;
 import app.morphe.extension.yahoofantasy.patches.HomeItemsPatch;
 import app.morphe.extension.yahoofantasy.patches.LeagueTabSwipePatch;
 import app.morphe.extension.yahoofantasy.patches.PlayersFiltersPatch;
@@ -57,6 +59,19 @@ public class YahooPreferenceFragment extends PreferenceFragment {
                         "Swiping no longer moves between the Team, Standings, Players and League tabs, "
                                 + "so wide tables scroll sideways. Tap a tab to open it.",
                         Settings.DISABLE_LEAGUE_TAB_SWIPE));
+            }
+
+            if (GameReminderPatch.isPatchIncluded()) {
+                PreferenceCategory notifications = category(context, screen, "Notifications");
+                notifications.addPreference(switchFor(context, "Game start reminder",
+                        "Notifies you 30 minutes before the first game of the day that your players play in, "
+                                + "if you have not opened one of your teams yet that day. Game times come from ESPN.",
+                        Settings.GAME_REMINDER));
+                Preference status = new Preference(context);
+                status.setTitle("Reminder status");
+                status.setSummary(GameReminderPatch.status(context));
+                status.setSelectable(false);
+                notifications.addPreference(status);
             }
 
             if (ClassicPlayersListPatch.isPatchIncluded() || PlayersFiltersPatch.isPatchIncluded()) {

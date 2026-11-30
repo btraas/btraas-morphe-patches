@@ -38,6 +38,7 @@ PATCHES = [
     "Customize home screen",
     "Classic players list",
     "Remember Players filters",
+    "Game start reminder",
     "Disable league tab swiping",
     "GmsCore support",
     "Support cloned app sign-in",
@@ -68,6 +69,16 @@ EXPECTED_METHODS = [
     ("Lcom/yahoo/mobile/client/android/fantasyfootball/data/model/LeagueSettings;", "getSport",
      "()Lcom/yahoo/mobile/client/android/fantasyfootball/data/model/enums/Sport;",
      "Remember Players filters: the league's sport (PlayersFiltersPatch.sport)"),
+    ("Lcom/yahoo/mobile/client/android/fantasyfootball/data/model/Roster;", "getPlayers", "()Ljava/util/List;",
+     "Game start reminder: the team's players (GameReminderPatch.rosterPlayers)"),
+    ("Lcom/yahoo/mobile/client/android/fantasyfootball/data/model/Team;", "isOwnedByCurrentLogin", "()Z",
+     "Game start reminder: the user's own teams (GameReminderPatch.onTeamPlayers)"),
+    ("Lcom/yahoo/mobile/client/android/fantasyfootball/data/model/Team;", "getKey", "()Ljava/lang/String;",
+     "Game start reminder: the fantasy team key (GameReminderPatch.onTeamPlayers)"),
+    ("Lcom/yahoo/mobile/client/android/fantasyfootball/data/model/Player;", "getEditorialPlayerKey", "()Ljava/lang/String;",
+     "Game start reminder: the player's sport (GameReminderPatch.onTeamPlayers)"),
+    ("Lcom/yahoo/mobile/client/android/fantasyfootball/data/model/Player;", "getEditorialTeamFullName", "()Ljava/lang/String;",
+     "Game start reminder: the player's pro team (GameReminderPatch.onTeamPlayers)"),
 ]
 
 # Bottom tabs visited on a signed-in device.

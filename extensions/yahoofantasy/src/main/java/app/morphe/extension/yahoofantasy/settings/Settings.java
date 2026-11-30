@@ -30,4 +30,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting REMEMBER_PLAYERS_FILTERS = new BooleanSetting("morphe_yahoofantasy_remember_players_filters", TRUE);
     /** The last filters of the Players tab, by sport, as JSON. */
     public static final StringSetting PLAYERS_FILTERS = new StringSetting("morphe_yahoofantasy_players_filters", "{}");
+
+    // Notifications
+    public static final BooleanSetting GAME_REMINDER = new BooleanSetting("morphe_yahoofantasy_game_reminder", TRUE);
+    public static final BooleanSetting GAME_REMINDER_ASKED = new BooleanSetting("morphe_yahoofantasy_game_reminder_asked", FALSE);
+    /** The day the user last opened one of their teams, as yyyy-MM-dd. */
+    public static final StringSetting GAME_REMINDER_LAST_OPENED = new StringSetting("morphe_yahoofantasy_game_reminder_last_opened", "");
+    /** The result of the last check: when it ran, and the start and name of the first game, as JSON. */
+    public static final StringSetting GAME_REMINDER_LAST_CHECK = new StringSetting("morphe_yahoofantasy_game_reminder_last_check", "{}");
+    /** The pro teams of the players of the user's fantasy teams, by fantasy team key, as JSON. */
+    public static final StringSetting GAME_REMINDER_ROSTERS = new StringSetting("morphe_yahoofantasy_game_reminder_rosters", "{}");
 }
