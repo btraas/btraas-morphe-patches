@@ -99,8 +99,8 @@ Before declaring support for a new app release, run its tests:
 These patches are provided as is, without warranty of any kind, for **educational and personal
 use only**.
 
-- **Use them only on apps you legally own.** They are for studying, accessibility tweaks and
-  personal customization of software you already own or that is free. They are not a piracy
+- **Use them only on apps you legally obtain.** They are for accessibility tweaks and personal
+  customization of software you already own or that is free. They are not a piracy
   tool: do not use them to obtain paid apps, subscriptions or content you have not licensed, and
   do not redistribute patched copies of anyone's apps
 - **No apps are distributed here.** This repository holds patch source code and the scripts that
