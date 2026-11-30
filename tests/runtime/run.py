@@ -313,6 +313,12 @@ def check_restart_prompt(device, package):
         expect(device.wait_for(text="Restart to apply changes?", timeout=5) is not None,
                "No restart prompt after changing Classic diary")
         device.tap_text("Later")
+        # Open and leave the settings again without changes: no prompt again after "Later".
+        device.tap_text("Morphe settings", scroll=True)
+        device.wait_for(text="Classic diary")
+        device.back()
+        expect(device.wait_for(text="Restart to apply changes?", timeout=3) is None,
+               "Restart prompt shown again after Later, with nothing changed")
         # Change it back in the same app session: no prompt then.
         device.tap_text("Morphe settings", scroll=True)
         device.wait_for(text="Classic diary")
@@ -338,6 +344,93 @@ def check_classic_diary(device, package):
         for text in ("Calories Remaining", "ADD FOOD"):
             expect(device.wait_for(text=text, timeout=10) is not None, f"Classic diary missing: {text}")
         expect(scroll_to(device, "ADD EXERCISE") is not None, "Classic diary missing: ADD EXERCISE")
+    finally:
+        set_setting(device, package, "Classic diary", before)
+
+
+MEALS = ("Breakfast", "Lunch", "Dinner", "Snacks")
+
+
+def classic_diary_rows(device):
+    """The Classic diary's rows as (meal, text, node), in order. It is drawn above the new diary,
+    so its nodes come after the new diary's, from its "Calories Remaining" header on."""
+    rows, meal, started = [], None, False
+    for node in device.dump().iter("node"):
+        text = node.get("text")
+        if not text:
+            continue
+        if text == "Calories Remaining":
+            rows, meal, started = [], None, True
+        if not started:
+            continue
+        if text in MEALS or text == "Exercise":
+            meal = text
+        rows.append((meal, text, node))
+    return rows
+
+
+def open_classic_diary(device, package):
+    device.start(package)
+    device.tap_tab("Diary")
+    expect(device.wait_for(text="ADD FOOD", timeout=15) is not None, "Classic diary did not open")
+    time.sleep(2)
+
+
+def check_classic_diary_move(device, package):
+    """Move to… from an entry's long press menu moves it to another meal, and back."""
+    before = set_setting(device, package, "Classic diary", True)
+    try:
+        open_classic_diary(device, package)
+        rows = classic_diary_rows(device)
+        # The first food entry: a meal header, its calories, then the entry's name.
+        entry = next((rows[i] for i in range(2, len(rows))
+                      if rows[i - 2][1] in MEALS and rows[i - 1][1].replace(",", "").isdigit()), None)
+        expect(entry is not None, "No food entry in the Classic diary to move")
+        source, name, node = entry
+        target = next(m for m in MEALS if m != source)
+
+        def count(meal):
+            return sum(1 for m, t, _ in classic_diary_rows(device) if m == meal and t == name)
+
+        in_source, in_target = count(source), count(target)
+        for to, frm in ((target, source), (source, target)):
+            node = next(n for m, t, n in classic_diary_rows(device) if m == frm and t == name)
+            device.long_press(node)
+            device.tap_text("Move to…")
+            device.tap_text(to)
+            end = time.time() + 15
+            while time.time() < end and count(to) == (in_target if to == target else in_source - 1):
+                time.sleep(1)
+            expect(count(to) == (in_target + 1 if to == target else in_source),
+                   f"{name} was not moved from {frm} to {to}")
+    finally:
+        set_setting(device, package, "Classic diary", before)
+
+
+def check_classic_diary_exercise_delete(device, package):
+    """Delete Entry from an exercise's long press menu deletes it."""
+    before = set_setting(device, package, "Classic diary", True)
+    name = "Race walking"
+    try:
+        open_classic_diary(device, package)
+        device.tap_text("ADD EXERCISE", scroll=True)
+        device.tap_text("Cardiovascular")
+        device.tap_text("Search for an Exercise")
+        device.shell("input text race; input keyevent 66")
+        device.tap_text("BROWSE ALL")
+        device.tap_text(name)
+        device.tap_text("e.g. 30")
+        device.shell("input text 17")
+        device.tap(device.find(desc="Add Now"))
+        expect(device.wait_for(text="ADD FOOD", timeout=15) is not None, "Classic diary not shown after adding an exercise")
+        row = scroll_to(device, name)
+        expect(row is not None, f"{name} not in the Classic diary after adding it")
+        device.long_press(row)
+        device.tap_text("Delete Entry")
+        end = time.time() + 10
+        while time.time() < end and device.find(text=name) is not None:
+            time.sleep(1)
+        expect(device.find(text=name) is None, f"{name} still in the Classic diary after Delete Entry")
     finally:
         set_setting(device, package, "Classic diary", before)
 
@@ -619,6 +712,8 @@ def main():
         results.run("Customize Today tab", check_customize_today, device, signed_in)
         results.run("Classic dashboard", check_classic_dashboard, device, signed_in)
         results.run("Classic diary", check_classic_diary, device, signed_in)
+        results.run("Classic diary, move entry", check_classic_diary_move, device, signed_in)
+        results.run("Classic diary, delete exercise", check_classic_diary_exercise_delete, device, signed_in)
         results.run("Goals screen and custom weekly goal", check_goals_screen, device, signed_in)
         results.run("Over 9000 alert", check_over_9000, device, signed_in)
         results.run("Logging settings", check_logging_settings, device, signed_in)
