@@ -21,15 +21,15 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> `main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**18 patches** across **3 apps**
+> `main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**19 patches** across **3 apps**
 
 ### All apps
 
-| # | App | Highlights | Patches | Version | Package |
-|---|---|---|---|---|---|
-| 1 | <img src="https://publicmetadata.co.uk/com.google.android.apps.chromecast.app" width="24" height="24" align="absmiddle" alt=""> [**Google Home**](#google-home-comgoogleandroidappschromecastapp) | Longer video event retention | 1 | `4.39.10.1` | [`com.google.android.apps.chromecast.app`](https://play.google.com/store/apps/details?id=com.google.android.apps.chromecast.app) |
-| 2 | <img src="https://publicmetadata.co.uk/com.myfitnesspal.android" width="24" height="24" align="absmiddle" alt=""> [**MyFitnessPal**](#myfitnesspal-commyfitnesspalandroid) | Classic UI, hide ads | 10 | `experimental 26.46.0` | [`com.myfitnesspal.android`](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
-| 3 | <img src="https://publicmetadata.co.uk/com.yahoo.mobile.client.android.fantasyfootball" width="24" height="24" align="absmiddle" alt=""> [**Yahoo Fantasy Sports**](#yahoo-fantasy-sports-comyahoomobileclientandroidfantasyfootball) | Classic UI, hide ads and specific sports | 7 | `experimental 12.13.1` | [`com.yahoo.mobile.client.android.fantasyfootball`](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.fantasyfootball) |
+| # | App | Highlights | Patches | Version | Latest | Package |
+|---|---|---|---|---|---|---|
+| 1 | <img src="https://publicmetadata.co.uk/com.google.android.apps.chromecast.app" width="24" height="24" align="absmiddle" alt=""> [**Google Home**](#google-home-comgoogleandroidappschromecastapp) | Longer video event retention | 1 | `4.39.10.1` (Nov 20, 2026) | ✅ Yes | [`com.google.android.apps.chromecast.app`](https://play.google.com/store/apps/details?id=com.google.android.apps.chromecast.app) |
+| 2 | <img src="https://publicmetadata.co.uk/com.myfitnesspal.android" width="24" height="24" align="absmiddle" alt=""> [**MyFitnessPal**](#myfitnesspal-commyfitnesspalandroid) | Classic UI, hide ads | 11 | `26.46.0` (Nov 17, 2026) | ✅ Yes | [`com.myfitnesspal.android`](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
+| 3 | <img src="https://publicmetadata.co.uk/com.yahoo.mobile.client.android.fantasyfootball" width="24" height="24" align="absmiddle" alt=""> [**Yahoo Fantasy Sports**](#yahoo-fantasy-sports-comyahoomobileclientandroidfantasyfootball) | Classic UI, hide ads and specific sports | 7 | `12.13.1` (Nov 26, 2026) | ✅ Yes | [`com.yahoo.mobile.client.android.fantasyfootball`](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.fantasyfootball) |
 
 ### Patches by app
 
@@ -37,7 +37,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 <img src="https://publicmetadata.co.uk/com.google.android.apps.chromecast.app" width="48" height="48" alt="">
 
-**Supported versions:** `4.39.10.1`
+**Supported versions:** `4.39.10.1` (Nov 20, 2026)
 
 | Patch | Details |
 |---|---|
@@ -47,11 +47,12 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 <img src="https://publicmetadata.co.uk/com.myfitnesspal.android" width="48" height="48" alt="">
 
-**Supported versions:** `experimental 26.46.0`
+**Supported versions:** `26.46.0` (Nov 17, 2026)
 
 | Patch | Details |
 |---|---|
 | [**Classic dashboard**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/dashboard/ClassicDashboardPatch.kt) | Adds an option to show the dashboard from before April 2026, replacing the Today tab. |
+| [**Classic diary**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/diary/ClassicDiaryPatch.kt) | Adds an option to show the diary in the layout from before April 2026: a Goal - Food + Exercise = Remaining summary, and meals with their entries and ADD FOOD. |
 | [**Custom weekly goal**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/CustomWeeklyGoalPatch.kt) | Adds options to enter a custom weekly goal, such as losing 2.5 lb per week, to the Weekly Goal pop-up and the Welcome back screen's Goal pace. |
 | [**Customize Today tab**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/today/CustomizeTodayPatch.kt) | Adds options to show, hide and reorder the sections of the Today tab. |
 | [**Customize tab bar**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/tabbar/TabBarPatch.kt) | Adds options to show or hide tab bar items, and a Diary tab that opens the full diary. |
@@ -66,7 +67,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 <img src="https://publicmetadata.co.uk/com.yahoo.mobile.client.android.fantasyfootball" width="48" height="48" alt="">
 
-**Supported versions:** `experimental 12.13.1`
+**Supported versions:** `12.13.1` (Nov 26, 2026)
 
 | Patch | Details |
 |---|---|

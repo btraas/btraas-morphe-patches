@@ -19,6 +19,8 @@ from concurrent.futures import ThreadPoolExecutor
 from html import escape, unescape
 from pathlib import Path
 
+from app_versions import date_label, latest_label, release_dates
+
 #
 # Add the Play Store app icons to the generated README.
 # Set this to true if you want to display app icons in your readme patches list.
@@ -248,14 +250,20 @@ def app_anchor(app_name, package_name):
     return anchor(f"{app_name} ({package_name})" if package_name else app_name)
 
 
-def version_labels(targets):
-    """Supported version labels for a package, experimental ones flagged."""
+def version_labels(targets, package_name):
+    """Supported versions of a package as markdown, experimental ones flagged, each followed
+    by its release date in brackets if readme/release-dates.json has it."""
     labels = []
     for target in targets:
         version = target.get("version")
         if version is None:
             continue
-        label = f"experimental {version}" if target.get("isExperimental") else version
+        label = f"`{escape('experimental ' + version if target.get('isExperimental') else version)}`"
+        released = release_dates().get(package_name, {}).get(version)
+        if released:
+            label += f" ({date_label(released)})"
+        else:
+            sys.stderr.write(f"No release date for {package_name} {version} in readme/release-dates.json\n")
         labels.append(label)
     return labels
 
@@ -340,28 +348,29 @@ def patches_table(patches, package_name):
     return "\n".join(rows)
 
 
-def versions_line(targets):
+def versions_line(targets, package_name):
     """Render supported versions as compact inline code badges."""
-    labels = version_labels(targets)
+    labels = version_labels(targets, package_name)
     if not labels:
         return ""
-    return "**Supported versions:** " + " ".join(f"`{escape(label)}`" for label in labels)
+    return "**Supported versions:** " + ", ".join(labels)
 
 
-def index_row(index, app_name, package_name, count, labels):
+def index_row(index, app_name, package_name, count, labels, versions):
     """One row of the "All apps" table."""
     app_cell = f"[**{markdown_cell(app_name)}**](#{app_anchor(app_name, package_name)})"
     icon = app_icon(package_name, 24, inline=True)
     if icon:
         app_cell = f"{icon} {app_cell}"
-    version_cell = ", ".join(f"`{escape(label)}`" for label in labels) if labels else "—"
+    version_cell = ", ".join(labels) if labels else "—"
     package_cell = (
         f"[`{escape(package_name, quote=False)}`]({play_store_link(package_name)})"
         if package_name
         else "—"
     )
     highlights = markdown_cell(HIGHLIGHTS.get(package_name, "")) or "—"
-    return f"| {index} | {app_cell} | {highlights} | {count} | {version_cell} | {package_cell} |"
+    latest = latest_label(package_name, versions)
+    return f"| {index} | {app_cell} | {highlights} | {count} | {version_cell} | {latest} | {package_cell} |"
 
 
 def build_readme_section():
@@ -371,8 +380,8 @@ def build_readme_section():
         "",
         "### All apps",
         "",
-        "| # | App | Highlights | Patches | Version | Package |",
-        "|---|---|---|---|---|---|",
+        "| # | App | Highlights | Patches | Version | Latest | Package |",
+        "|---|---|---|---|---|---|---|",
     ]
 
     for index, entry in enumerate(sorted_packages, start=1):
@@ -383,12 +392,13 @@ def build_readme_section():
                 entry["name"],
                 entry["package"],
                 len(patches),
-                version_labels(entry["targets"]),
+                version_labels(entry["targets"], entry["package"]),
+                [target["version"] for target in entry["targets"] if target.get("version")],
             )
         )
 
     if universal:
-        lines.append(index_row(len(sorted_packages) + 1, "Universal", "", len(universal), []))
+        lines.append(index_row(len(sorted_packages) + 1, "Universal", "", len(universal), [], []))
 
     lines += ["", "### Patches by app", ""]
 
@@ -397,7 +407,7 @@ def build_readme_section():
         lines.append(f"#### {entry['name']} ({package_name})")
         lines.append("")
         lines.extend(icon_lines(package_name))
-        versions = versions_line(entry["targets"])
+        versions = versions_line(entry["targets"], package_name)
         if versions:
             lines.append(versions)
             lines.append("")
