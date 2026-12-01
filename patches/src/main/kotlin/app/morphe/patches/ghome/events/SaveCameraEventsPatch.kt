@@ -331,6 +331,28 @@ val saveCameraEventsPatch = bytecodePatch(
             )
         }
 
+        // The history list's day sections start at the day of Google's history window: start
+        // them at the oldest added saved event's day instead, so older ones show.
+        mutableClassDefBy("Lnkf;").methods.single {
+            it.name == "s" && it.parameterTypes.size == 2 && it.parameterTypes[0] == "Ljava/util/List;"
+        }.apply {
+            val call = instructions.withIndex().first { (_, instruction) ->
+                instruction.opcode == Opcode.INVOKE_STATIC &&
+                    ((instruction as ReferenceInstruction).reference as MethodReference).let {
+                        it.definingClass == "Lnna;" && it.name == "l" && it.returnType == "Lj${'$'}/time/LocalDate;"
+                    }
+            }.index
+            val date = getInstruction<OneRegisterInstruction>(call + 1).registerA
+            addInstructions(
+                call + 2,
+                """
+                    invoke-static/range { v$date .. v$date }, Lapp/morphe/extension/ghome/events/LocalRows;->firstDay(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v$date
+                    check-cast v$date, Lj${'$'}/time/LocalDate;
+                """
+            )
+        }
+
         // The camera player: saved clips of local events play from the device.
         mutableClassDefBy("Lahnx;").methods.single { it.name == "ar" && it.parameterTypes.size == 1 }.apply {
             val created = instructions.withIndex().first { (_, instruction) ->

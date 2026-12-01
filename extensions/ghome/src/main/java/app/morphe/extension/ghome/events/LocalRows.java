@@ -62,6 +62,7 @@ public final class LocalRows {
     public static Object merge(Object rows) {
         try {
             if (!(rows instanceof List) || !Settings.SHOW_SAVED_EVENTS.get()) return rows;
+            oldestAdded = Long.MAX_VALUE;
             List<?> list = (List<?>) rows;
             String deviceId = EventSaver.lastDeviceId();
             Context context = Utils.getContext();
@@ -122,6 +123,7 @@ public final class LocalRows {
                 if (sessionOf(row) != null && startOf(row) <= now || hasRowList(row)) oldest = i;
             }
             local.sort((a, b) -> Long.compare(startOf(b), startOf(a)));
+            oldestAdded = startOf(local.get(local.size() - 1));
             merged.addAll(oldest + 1, local);
             return merged;
         } catch (Exception ex) {
@@ -173,6 +175,30 @@ public final class LocalRows {
         Method ofEpochMilli = instantClass.getMethod("ofEpochMilli", long.class);
         return constructor.newInstance(ofEpochMilli.invoke(null, event.startMillis),
                 ofEpochMilli.invoke(null, event.endMillis), session, new ArrayList<>());
+    }
+
+    /** The start of the oldest row added to the list last shown, or Long.MAX_VALUE. */
+    private static volatile long oldestAdded = Long.MAX_VALUE;
+
+    /**
+     * Injection point. The list makes a day section only for the days of Google's history window
+     * (from this first day to today): older added rows would be dropped. Returns the day of the
+     * oldest added row when earlier. The date is a (desugared) LocalDate.
+     */
+    public static Object firstDay(Object date) {
+        try {
+            long oldest = oldestAdded;
+            if (date == null || oldest == Long.MAX_VALUE) return date;
+            // The home's day of the row: rows are shown in the home's time zone.
+            long local = oldest + java.util.TimeZone.getDefault().getOffset(oldest) + zoneOffset;
+            long day = Math.floorDiv(local, 86_400_000L);
+            long first = (long) date.getClass().getMethod("toEpochDay").invoke(date);
+            if (day >= first) return date;
+            return date.getClass().getMethod("ofEpochDay", long.class).invoke(null, day);
+        } catch (Exception ex) {
+            Logger.printException(() -> "LocalRows firstDay failure", ex);
+            return date;
+        }
     }
 
     /** Difference between the home's time zone (the app's rows) and the phone's, in millis. */
