@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "Allow side-by-side install",
@@ -496,7 +496,7 @@
     {
       "name": "GmsCore support",
       "description": "Uses GmsCore (microG) instead of Google Play services, so Sign in with Google works in the patched app. Requires GmsCore to be installed.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -784,35 +784,6 @@
     {
       "name": "Undo quick log",
       "description": "After a quick log with a + button, shows Undo for a few seconds to remove the item again.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.myfitnesspal.android",
-          "name": "MyFitnessPal",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0066EE",
-          "signatures": [
-            "e2f39185315095611b23f9602cef6332a89db8960ee76a45fb41eeef4975d95d"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "26.46.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 33,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unsupported sign-in notice",
-      "description": "Dims Facebook sign-in, which cannot work in a patched app, and Google sign-in when GmsCore is not available. Tapping them explains how to sign in with email and password instead.",
       "default": true,
       "category": null,
       "compatiblePackages": [

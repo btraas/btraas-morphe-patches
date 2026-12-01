@@ -1,3 +1,11 @@
+## [1.1.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.0.1...v1.1.0) (2026-12-01)
+
+### ✨ New Features
+
+* **Google Home:** Save event videos by default ([f390975](https://github.com/btraas/btraas-morphe-patches/commit/f390975255ffb06eb1da91316f14de82cc5dcec1))
+* **MyFitnessPal:** Always apply the unsupported sign-in notice ([71720ea](https://github.com/btraas/btraas-morphe-patches/commit/71720ea4caec40c710386a144db8f16e8aab1d94))
+* **Yahoo Fantasy:** Select GmsCore support by default ([1d1670a](https://github.com/btraas/btraas-morphe-patches/commit/1d1670a08bd5d2f48b33f8eebd4d9ea812ad7f45))
+
 ## [1.0.1](https://github.com/btraas/btraas-morphe-patches/compare/v1.0.0...v1.0.1) (2026-12-01)
 
 ### 🐛 Bug Fixes
