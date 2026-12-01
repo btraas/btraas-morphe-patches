@@ -82,8 +82,18 @@ public final class EventSaver {
     /** Sessions handled in this process, so each is saved once. */
     private static final Set<String> handled = new HashSet<>();
 
+    /** Saving settings changed: listed events are looked at again (a video now to save). */
+    public static void settingsChanged() {
+        synchronized (handled) {
+            handled.clear();
+        }
+    }
+
     /** Receives the clip URL while we ask the app for one, or null. */
     private static volatile java.util.concurrent.CompletableFuture<String> pendingClipUrl;
+    private static final Object clipUrlLock = new Object();
+    /** Clip URLs still to come for requests that timed out. */
+    private static final java.util.concurrent.atomic.AtomicInteger lateClipUrls = new java.util.concurrent.atomic.AtomicInteger();
 
     /** The app's event clip downloader, captured when the app creates it. */
     private static volatile Object downloader;
@@ -136,13 +146,14 @@ public final class EventSaver {
 
     /** Whether the app listed this event (from Google) in this run. */
     static boolean listedByApp(String sessionId) {
-        synchronized (handled) {
-            return handled.contains(sessionId);
-        }
+        return listed.contains(sessionId);
     }
 
+    /** Sessions the app listed in this process (not cleared when settings change). */
+    private static final Set<String> listed = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /** The camera of the latest event seen: the one whose list is shown. */
-    static String lastDeviceId() {
+    public static String lastDeviceId() {
         return lastDeviceId;
     }
 
@@ -171,10 +182,15 @@ public final class EventSaver {
      * with notifications): we download it to the app's private storage ourselves.
      */
     public static String clipUrl(String url) {
+        if (url == null || url.isEmpty() || "failureclip".equals(url)) return url;
         java.util.concurrent.CompletableFuture<String> pending = pendingClipUrl;
-        if (pending == null || url == null || url.isEmpty() || "failureclip".equals(url)) return url;
-        pending.complete(url);
-        return "failureclip";
+        if (pending != null) {
+            pending.complete(url);
+            return "failureclip";
+        }
+        // A late URL of a request that timed out: not the app's own download either.
+        if (lateClipUrls.getAndUpdate(n -> Math.max(0, n - 1)) > 0) return "failureclip";
+        return url;
     }
 
     /** The app's latest Authorization header for camera images. */
@@ -224,6 +240,7 @@ public final class EventSaver {
             if (!CameraSettings.keepEventHistory(deviceId) && !CameraSettings.saveEventVideos(deviceId)) return;
             String sessionId = (String) value(session, "sessionId");
             if (sessionId == null || sessionId.isEmpty()) return;
+            listed.add(sessionId);
             synchronized (handled) {
                 if (!handled.add(sessionId)) return;
             }
@@ -438,14 +455,20 @@ public final class EventSaver {
         Object instant = instantClass.getMethod("ofEpochMilli", long.class).invoke(null, start);
         Method method = instance.getClass().getMethod(downloadMethod(), String.class, String.class, instantClass);
         SaveStatus.video(event.sessionId, SaveStatus.State.ACTIVE, 0);
-        java.util.concurrent.CompletableFuture<String> pending = new java.util.concurrent.CompletableFuture<>();
         String url;
-        pendingClipUrl = pending;
-        try {
-            method.invoke(instance, deviceId, event.sessionId, instant);
-            url = pending.get(60, TimeUnit.SECONDS);
-        } finally {
-            pendingClipUrl = null;
+        // One request at a time: the URL the app hands back is for the event asked for.
+        synchronized (clipUrlLock) {
+            java.util.concurrent.CompletableFuture<String> pending = new java.util.concurrent.CompletableFuture<>();
+            pendingClipUrl = pending;
+            try {
+                method.invoke(instance, deviceId, event.sessionId, instant);
+                url = pending.get(60, TimeUnit.SECONDS);
+            } catch (java.util.concurrent.TimeoutException ex) {
+                lateClipUrls.incrementAndGet();
+                throw ex;
+            } finally {
+                pendingClipUrl = null;
+            }
         }
         File target = new File(event.folder, "video.mp4");
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();

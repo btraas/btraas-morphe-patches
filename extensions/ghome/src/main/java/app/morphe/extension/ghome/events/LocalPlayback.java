@@ -4,6 +4,7 @@ import android.content.Context;
 import android.net.Uri;
 
 import java.io.File;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -85,11 +86,22 @@ public final class LocalPlayback {
      * clip, loads that clip and returns the position in it (a Long).
      */
     public static Object seek(Object player, Object timeline, Object instant) {
-        if (localStart == 0 || instant == null) return instant;
+        if (instant == null) return instant;
         try {
             long millis = (Long) instant.getClass().getMethod("toEpochMilli").invoke(instant);
             // TIME_UNSET (no end time) stays as it is.
             if (millis == -9223372036854775807L) return instant;
+            // Other players (live views) keep their own times.
+            boolean mine = owner.get() == player;
+            if (!mine && range(requestOf(player)) == null) return instant;
+            SavedEvent expired = expiredContaining(millis);
+            showPanel(player, expired);
+            if (!mine || localStart == 0) return instant;
+            // Under the panel, Google's stream (nothing, for this time) replaces the loaded clip.
+            if (expired != null && playing != null) {
+                reload(player, null);
+                return instant;
+            }
             SavedEvent current = playing;
             if (current == null || millis < current.startMillis - 2000 || millis > current.endMillis + 2000) {
                 SavedEvent target = savedClipAt(millis);
@@ -124,12 +136,9 @@ public final class LocalPlayback {
         return best;
     }
 
-    /** Makes the player load its current request again, with this saved event's clip. */
+    /** Makes the player load its current request again, with this saved event's clip (null: none). */
     private static boolean reload(Object player, SavedEvent target) throws Exception {
-        Object request;
-        synchronized (requests) {
-            request = requests.get(player);
-        }
+        Object request = requestOf(player);
         if (request == null) return false;
         // The player skips a request equal to its current one (field J): clear it first.
         Field current = null;
@@ -145,19 +154,26 @@ public final class LocalPlayback {
         }
         if (current == null || load == null) return false;
         forced = target;
+        noClip = target == null;
         try {
             current.set(player, null);
             load.setAccessible(true);
             load.invoke(player, request);
         } finally {
             forced = null;
+            noClip = false;
         }
         return playing == target;
     }
 
-    /** The saved event whose clip plays, and one to load instead of the closest (see reload). */
+    /**
+     * The player playing a saved clip, the saved event whose clip plays, and one to load instead of
+     * the closest (see reload). One player at a time plays saved clips: the camera's history.
+     */
+    private static volatile WeakReference<Object> owner = new WeakReference<>(null);
     private static volatile SavedEvent playing;
     private static volatile SavedEvent forced;
+    private static volatile boolean noClip;
 
     /** Injection point. Called with the player's playback request (a time range or live). */
     public static void onRequest(Object player, Object request) {
@@ -169,16 +185,19 @@ public final class LocalPlayback {
     /** Injection point. Called with the media source made for the request. Returns the one to play. */
     public static Object source(Object player, Object source) {
         try {
-            Object request;
-            synchronized (requests) {
-                request = requests.get(player);
-            }
+            long[] range = range(requestOf(player));
+            // The player with the panel going live: no expired event.
+            if (range == null && panelPlayer.get() == player) showPanel(player, null);
+            // A live view elsewhere leaves the saved clip playing in the history alone.
+            if (range == null && owner.get() != player) return source;
+            owner = new WeakReference<>(null);
             localStart = 0;
             playing = null;
-            long[] range = range(request);
-            if (range == null) return source;
-            File clip = clipFor(range[0], range[1]);
-            if (clip == null) return source;
+            if (range == null || noClip) return source;
+            SavedEvent event = clipFor(range[0], range[1]);
+            showPanel(player, event == null ? expiredAt(range[0], range[1]) : null);
+            if (event == null) return source;
+            File clip = new File(event.folder, "video.mp4");
             ClassLoader loader = source.getClass().getClassLoader();
             Context context = Utils.getContext();
             Class<?> dataSourceFactory = Class.forName(DATA_SOURCE_FACTORY, true, loader);
@@ -194,8 +213,9 @@ public final class LocalPlayback {
                 if (method.getParameterTypes().length == 1 && method.getParameterTypes()[0] == mediaItemClass
                         && method.getReturnType() != Object.class && !method.isBridge()) {
                     Object local = method.invoke(factory, item);
-                    localStart = clipStart;
-                    playing = clipEvent;
+                    localStart = event.startMillis;
+                    playing = event;
+                    owner = new WeakReference<>(player);
                     return local;
                 }
             }
@@ -205,11 +225,28 @@ public final class LocalPlayback {
         return source;
     }
 
-    private static volatile long clipStart;
-    private static volatile SavedEvent clipEvent;
+    /** The player the expired panel is shown for. */
+    private static volatile WeakReference<Object> panelPlayer = new WeakReference<>(null);
 
-    /** The saved clip of a local event in [start, end], or null. */
-    private static File clipFor(long start, long end) {
+    /** Shows the expired panel for the player's event, or hides it (null). */
+    private static void showPanel(Object player, SavedEvent expired) {
+        if (expired == null) {
+            ExpiredPanel.hide();
+            panelPlayer = new WeakReference<>(null);
+        } else {
+            ExpiredPanel.show(expired);
+            panelPlayer = new WeakReference<>(player);
+        }
+    }
+
+    private static Object requestOf(Object player) {
+        synchronized (requests) {
+            return requests.get(player);
+        }
+    }
+
+    /** The local event in [start, end] with a playable saved clip, or null. */
+    private static SavedEvent clipFor(long start, long end) {
         Context context = Utils.getContext();
         String deviceId = EventSaver.lastDeviceId();
         if (context == null || deviceId == null) return null;
@@ -223,15 +260,36 @@ public final class LocalPlayback {
             long distance = Math.abs(event.startMillis - (start + 30 * 60_000L));
             if (best == null || distance < Math.abs(best.startMillis - (start + 30 * 60_000L))) best = event;
         }
-        if (best != null) {
-            File clip = new File(best.folder, "video.mp4");
-            if (EventStore.isPlayable(clip)) {
-                clipStart = best.startMillis;
-                clipEvent = best;
-                return clip;
-            }
+        return best != null && EventStore.isPlayable(new File(best.folder, "video.mp4")) ? best : null;
+    }
+
+    /** The local event without a saved clip the player asks for (as clipFor matches), or null. */
+    private static SavedEvent expiredAt(long start, long end) {
+        Context context = Utils.getContext();
+        String deviceId = EventSaver.lastDeviceId();
+        if (context == null || deviceId == null) return null;
+        SavedEvent best = null;
+        for (SavedEvent event : EventStore.forDevice(context, deviceId)) {
+            if (!LocalRows.isLocal(event.sessionId) || event.startMillis < start - 30_000 || event.startMillis > end) continue;
+            long distance = Math.abs(event.startMillis - (start + 30 * 60_000L));
+            if (best == null || distance < Math.abs(best.startMillis - (start + 30 * 60_000L))) best = event;
         }
-        return null;
+        // The request is centered on the event it is for: not a nearby Google event.
+        if (best == null || Math.abs(best.startMillis - (start + 30 * 60_000L)) > 120_000) return null;
+        return best.videoUri == null ? best : null;
+    }
+
+    /** The local event without a saved clip that contains this time, or null. */
+    private static SavedEvent expiredContaining(long millis) {
+        Context context = Utils.getContext();
+        String deviceId = EventSaver.lastDeviceId();
+        if (context == null || deviceId == null) return null;
+        SavedEvent best = null;
+        for (SavedEvent event : EventStore.forDevice(context, deviceId)) {
+            if (!LocalRows.isLocal(event.sessionId) || millis < event.startMillis - 2000 || millis > event.endMillis + 2000) continue;
+            if (best == null || event.startMillis > best.startMillis) best = event;
+        }
+        return best != null && best.videoUri == null ? best : null;
     }
 
     /** A time range request's (start, end) millis: its range field holds two Instants. */

@@ -1,5 +1,7 @@
 package app.morphe.extension.ghome.events;
 
+import static app.morphe.extension.shared.StringRef.str;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -40,7 +42,7 @@ final class StatusIcon extends View {
     void set(SaveStatus.State state, int progress) {
         this.state = state;
         this.progress = progress;
-        setContentDescription((video ? "Video " : "Event ") + state.name().toLowerCase());
+        setContentDescription(str((video ? "morphe_ghome_status_video" : "morphe_ghome_status_event"), state.name().toLowerCase(java.util.Locale.ROOT)));
         invalidate();
     }
 

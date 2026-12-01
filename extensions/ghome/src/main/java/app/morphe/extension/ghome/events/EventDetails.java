@@ -1,5 +1,7 @@
 package app.morphe.extension.ghome.events;
 
+import static app.morphe.extension.shared.StringRef.str;
+
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -71,7 +73,7 @@ public final class EventDetails {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             SaveIcon save = new SaveIcon(context);
             save.setVisibility(View.GONE);
-            save.setContentDescription("Save to gallery");
+            save.setContentDescription(str("morphe_ghome_save_to_gallery"));
             wrapper.addView(save, new android.widget.FrameLayout.LayoutParams(dp(context, 48), dp(context, 48)));
             // Covers the app's download button once Google no longer has the clip: dims it, and
             // explains instead of a failing download.
@@ -79,7 +81,7 @@ public final class EventDetails {
             blocker.setVisibility(View.GONE);
             blocker.setClickable(true);
             blocker.setOnClickListener(v -> Toast.makeText(v.getContext(),
-                    "This clip is no longer available from Google (only for 3 hours after the event)",
+                    str("morphe_ghome_clip_unavailable"),
                     Toast.LENGTH_LONG).show());
             wrapper.addView(blocker, new android.widget.FrameLayout.LayoutParams(dp(context, 48), dp(context, 48)));
             poll(fragment, section, save, content, blocker);
@@ -159,7 +161,7 @@ public final class EventDetails {
 
         LinearLayout header = new LinearLayout(context);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text(context, "Saved on this device", 16, true);
+        TextView title = text(context, str("morphe_ghome_saved_on_device"), 16, true);
         header.addView(title);
         TextView tag = text(context, "Morphe", 11, true);
         GradientDrawable pill = new GradientDrawable();
@@ -205,9 +207,9 @@ public final class EventDetails {
         String deviceId = event != null ? event.deviceId : null;
         if (event != null) {
             long left = event.startMillis + TimeUnit.DAYS.toMillis(Math.max(1, CameraSettings.eventHistoryDays(deviceId))) - now;
-            eventLine.setText("Event saved (" + left(left) + " left)");
+            eventLine.setText(str("morphe_ghome_event_saved", left(left)));
         } else {
-            eventLine.setText(status.event == SaveStatus.State.FAILED ? "Event not saved: failed" : "Saving event…");
+            eventLine.setText(str(status.event == SaveStatus.State.FAILED ? "morphe_ghome_event_failed" : "morphe_ghome_event_saving"));
         }
 
         File clip = event == null ? null : new File(event.folder, "video.mp4");
@@ -215,22 +217,22 @@ public final class EventDetails {
         SaveStatus.State video = status == null ? SaveStatus.State.NONE : status.video;
         if (clipSaved) {
             long left = event.startMillis + TimeUnit.HOURS.toMillis(Math.max(1, CameraSettings.eventVideoHours(deviceId))) - now;
-            clipLine.setText("Clip saved in-app at " + android.text.format.DateFormat.getTimeFormat(clipLine.getContext())
-                    .format(new java.util.Date(clip.lastModified())) + " (" + left(left) + " left)");
+            clipLine.setText(str("morphe_ghome_clip_saved", android.text.format.DateFormat
+                    .getTimeFormat(clipLine.getContext()).format(new java.util.Date(clip.lastModified())), left(left)));
         } else if (video == SaveStatus.State.ACTIVE) {
-            clipLine.setText(status.videoProgress >= 0 ? "Saving clip… " + status.videoProgress + "%" : "Saving clip…");
+            clipLine.setText(status.videoProgress >= 0 ? str("morphe_ghome_clip_saving_progress", status.videoProgress) : str("morphe_ghome_clip_saving"));
         } else if (video == SaveStatus.State.WAITING) {
-            clipLine.setText("Clip waiting to save");
+            clipLine.setText(str("morphe_ghome_clip_waiting"));
         } else if (video == SaveStatus.State.FAILED) {
-            clipLine.setText("Clip not saved: failed. Tap the red icon in the list to retry");
+            clipLine.setText(str("morphe_ghome_clip_failed"));
         } else if (video == SaveStatus.State.EXPIRED) {
-            clipLine.setText("Clip not saved: older than 3 hours");
+            clipLine.setText(str("morphe_ghome_clip_too_old"));
         } else {
-            clipLine.setText("Clip not saved");
+            clipLine.setText(str("morphe_ghome_clip_not_saved"));
         }
 
         if (!clipSaved) return null;
-        section.setTag(new Object[]{(event.title == null || event.title.isEmpty() ? "Camera event" : event.title)
+        section.setTag(new Object[]{(event.title == null || event.title.isEmpty() ? str("morphe_ghome_camera_event") : event.title)
                 + " " + event.sessionId, event.startMillis});
         return clip;
     }
@@ -241,9 +243,9 @@ public final class EventDetails {
             save.setVisibility(View.GONE);
             return;
         }
-        android.graphics.Rect download = findButton(content, DOWNLOAD_LABEL);
+        android.graphics.Rect download = findButton(content, appString(content.getContext(), DOWNLOAD_LABEL));
         // Without a cloud clip (saved events) the sheet has no download button: next to thumb down.
-        android.graphics.Rect thumbDown = download != null ? null : findButton(content, THUMB_DOWN_LABEL);
+        android.graphics.Rect thumbDown = download != null ? null : findButton(content, appString(content.getContext(), THUMB_DOWN_LABEL));
         android.graphics.Rect anchor = download != null ? download : thumbDown;
         if (anchor == null) {
             save.setVisibility(View.GONE);
@@ -279,7 +281,7 @@ public final class EventDetails {
     /** Greys out the app's download button when Google no longer has the clip. */
     private static void placeBlocker(View blocker, View save, View content, Object session) {
         android.graphics.Rect download = session == null || EventSaver.cloudClipAvailable(session)
-                ? null : findButton(content, DOWNLOAD_LABEL);
+                ? null : findButton(content, appString(content.getContext(), DOWNLOAD_LABEL));
         if (download == null) {
             blocker.setVisibility(View.GONE);
             return;
@@ -352,11 +354,15 @@ public final class EventDetails {
         return bounds.isEmpty() ? null : bounds;
     }
 
-    /** The app's download button label (event_info_download_button_content_description). */
-    private static String DOWNLOAD_LABEL = "Download clip";
+    /** The app's download and thumb down button labels, in the app's language. */
+    private static final String[] DOWNLOAD_LABEL = {"event_info_download_button_content_description", "Download clip"};
+    private static final String[] THUMB_DOWN_LABEL = {"event_info_thumb_down_button_content_description", "Thumb down"};
 
-    /** The app's thumb down button label (event_info_thumb_down_button_content_description). */
-    private static final String THUMB_DOWN_LABEL = "Thumb down";
+    /** The app's string (name, English fallback). */
+    private static String appString(Context context, String[] label) {
+        int id = context.getResources().getIdentifier(label[0], "string", context.getPackageName());
+        return id == 0 ? label[1] : context.getString(id);
+    }
 
     /** A round save icon (floppy disk) like the app's download button. */
     private static final class SaveIcon extends View {
@@ -403,7 +409,7 @@ public final class EventDetails {
     /** Copies the private clip into the gallery (Movies), like the app's download. */
     private static void saveToGallery(Context context, File clip, String name, long takenMillis) {
         Context app = context.getApplicationContext();
-        Toast.makeText(context, "Saving to gallery…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(context, str("morphe_ghome_saving_to_gallery"), Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             Uri uri = null;
             ContentResolver resolver = app.getContentResolver();
@@ -437,11 +443,11 @@ public final class EventDetails {
                 values.clear();
                 values.put(MediaStore.Video.Media.IS_PENDING, 0);
                 resolver.update(uri, values, null, null);
-                MAIN.post(() -> Toast.makeText(app, "Saved to gallery", Toast.LENGTH_SHORT).show());
+                MAIN.post(() -> Toast.makeText(app, str("morphe_ghome_saved_to_gallery"), Toast.LENGTH_SHORT).show());
             } catch (Exception ex) {
                 if (uri != null) resolver.delete(uri, null, null);
                 Logger.printInfo(() -> "EventDetails gallery failure", ex);
-                MAIN.post(() -> Toast.makeText(app, "Could not save to gallery", Toast.LENGTH_SHORT).show());
+                MAIN.post(() -> Toast.makeText(app, str("morphe_ghome_save_to_gallery_failed"), Toast.LENGTH_SHORT).show());
             }
         }, "MorpheSaveToGallery").start();
     }
@@ -498,11 +504,10 @@ public final class EventDetails {
     }
 
     private static String left(long millis) {
-        if (millis <= 0) return "0m";
-        long hours = TimeUnit.MILLISECONDS.toHours(millis);
-        if (hours >= 24) return (hours / 24) + "d";
-        if (hours >= 1) return hours + "h";
-        return Math.max(1, TimeUnit.MILLISECONDS.toMinutes(millis)) + "m";
+        long hours = TimeUnit.MILLISECONDS.toHours(Math.max(0, millis));
+        if (hours >= 24) return str("morphe_ghome_left_days", hours / 24);
+        if (hours >= 1) return str("morphe_ghome_left_hours", hours);
+        return str("morphe_ghome_left_minutes", millis <= 0 ? 0 : Math.max(1, TimeUnit.MILLISECONDS.toMinutes(millis)));
     }
 
     private static TextView text(Context context, String value, float size, boolean bold) {

@@ -33,6 +33,7 @@ public final class BackgroundSaver extends JobService {
     public static void schedule(Context context) {
         try {
             JobScheduler scheduler = context.getSystemService(JobScheduler.class);
+            HomeNotificationListener.enableIfCloned(context);
             if (!EventFetch.anySaving(context)) {
                 scheduler.cancel(PERIODIC);
                 scheduler.cancel(WIFI);
@@ -59,6 +60,8 @@ public final class BackgroundSaver extends JobService {
             checks = 0;
             schedule(context);
             JobScheduler scheduler = context.getSystemService(JobScheduler.class);
+            // The event may not be listed yet on the first fetch: look again later.
+            checkAgain(context);
             // One at a time: a burst of pushes is one save.
             if (scheduler.getPendingJob(NOW) != null) return;
             // A few seconds later: the event's clip needs a moment on Google's side.
@@ -72,10 +75,10 @@ public final class BackgroundSaver extends JobService {
         }
     }
 
-    private static final int MAX_CHECKS = 5;
+    private static final int MAX_CHECKS = 8;
     private static volatile int checks;
 
-    /** Fetches again in 2 minutes (an event still recording), a few times after each push. */
+    /** Fetches again in 2 minutes (an event not listed yet, or still recording), a few times after each push. */
     static void checkAgain(Context context) {
         try {
             JobScheduler scheduler = context.getSystemService(JobScheduler.class);
@@ -83,6 +86,8 @@ public final class BackgroundSaver extends JobService {
             checks++;
             scheduler.schedule(new JobInfo.Builder(CHECK, component(context))
                     .setMinimumLatency(TimeUnit.MINUTES.toMillis(2))
+                    // Runs by then even when Android holds back a rarely opened app's jobs.
+                    .setOverrideDeadline(TimeUnit.MINUTES.toMillis(3))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .build());
         } catch (Exception ex) {

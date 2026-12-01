@@ -1,5 +1,7 @@
 package app.morphe.extension.ghome.settings;
 
+import static app.morphe.extension.shared.StringRef.str;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -55,11 +57,10 @@ public final class BackgroundUse {
         if (prefs.getBoolean(OFFERED, false)) return;
         prefs.edit().putBoolean(OFFERED, true).apply();
         new AlertDialog.Builder(activity)
-                .setTitle("Save events in the background?")
-                .setMessage("Google keeps event videos for 3 hours. To save them while the app is closed, "
-                        + "allow unrestricted battery use. Otherwise they are saved only while the app is open.")
-                .setPositiveButton("Allow", (dialog, which) -> request(activity))
-                .setNegativeButton("Not now", null)
+                .setTitle(str("morphe_ghome_background_use_dialog_title"))
+                .setMessage(str("morphe_ghome_background_use_dialog_message"))
+                .setPositiveButton(str("morphe_ghome_allow"), (dialog, which) -> request(activity))
+                .setNegativeButton(str("morphe_ghome_not_now"), null)
                 .show();
     }
 }

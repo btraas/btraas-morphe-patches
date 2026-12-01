@@ -1,5 +1,7 @@
 package app.morphe.extension.ghome.events;
 
+import static app.morphe.extension.shared.StringRef.str;
+
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.TypedArray;
@@ -49,7 +51,7 @@ public final class EndOfHistoryView extends LinearLayout {
         summary.setPadding(dp(8), 0, dp(8), 0);
         header.addView(summary, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
         Button change = new Button(context, null, android.R.attr.borderlessButtonStyle);
-        change.setText("Change");
+        change.setText(str("morphe_ghome_change"));
         change.setAllCaps(false);
         change.setTextColor(color(android.R.attr.colorAccent));
         change.setOnClickListener(v -> {
@@ -77,15 +79,9 @@ public final class EndOfHistoryView extends LinearLayout {
         String deviceId = EventSaver.lastDeviceId();
         boolean events = CameraSettings.keepEventHistory(deviceId);
         boolean clips = CameraSettings.saveEventVideos(deviceId);
-        String text;
-        if (!events && !clips) {
-            text = "Nothing saved on this device";
-        } else {
-            text = (events ? CameraSettings.eventHistoryDays(deviceId) + " days of events" : "No events")
-                    + ", " + (clips ? CameraSettings.eventVideoHours(deviceId) + "h of clips" : "no clips")
-                    + " saved on this device";
-        }
-        summary.setText(text);
+        summary.setText(!events && !clips ? str("morphe_ghome_end_nothing_saved") : str("morphe_ghome_end_saved",
+                events ? str("morphe_ghome_end_days_of_events", CameraSettings.eventHistoryDays(deviceId)) : str("morphe_ghome_end_no_events"),
+                clips ? str("morphe_ghome_end_hours_of_clips", CameraSettings.eventVideoHours(deviceId)) : str("morphe_ghome_end_no_clips")));
     }
 
     private int color(int attr) {

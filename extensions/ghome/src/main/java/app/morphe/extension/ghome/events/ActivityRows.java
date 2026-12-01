@@ -76,7 +76,7 @@ public final class ActivityRows {
             long from = day.getTimeInMillis();
 
             List<Object> merged = new ArrayList<>(list);
-            for (SavedEvent event : EventStore.all(context)) {
+            for (SavedEvent event : EventStore.saved(context)) {
                 if (event.startMillis < from || event.startMillis > max) continue;
                 if (!LocalRows.isLocal(event.sessionId) && EventSaver.listedByApp(event.sessionId)) continue;
                 // Google lists it: an item at about the same start time.

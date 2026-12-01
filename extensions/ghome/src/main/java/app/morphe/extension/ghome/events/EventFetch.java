@@ -41,6 +41,12 @@ public final class EventFetch {
         prefs.edit().putStringSet("ids", updated).apply();
     }
 
+    /** Whether the id is a camera seen in the app (an id its events carry). */
+    public static boolean known(Context context, String deviceId) {
+        return context.getSharedPreferences(CAMERAS, Context.MODE_PRIVATE)
+                .getStringSet("ids", Collections.emptySet()).contains(deviceId);
+    }
+
     /** Whether a known camera saves events or clips. */
     static boolean anySaving(Context context) {
         for (String deviceId : context.getSharedPreferences(CAMERAS, Context.MODE_PRIVATE)

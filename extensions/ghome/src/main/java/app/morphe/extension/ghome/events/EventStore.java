@@ -43,25 +43,37 @@ public final class EventStore {
         return sessionId.replaceAll("[^A-Za-z0-9._-]", "_");
     }
 
-    /** Saved events by session id, read once from disk, for the event list. */
+    /** Saved events by session id, read once from disk, kept current by the store. */
     private static volatile java.util.Map<String, SavedEvent> cache;
     private static final Object cacheLock = new Object();
 
-    /** The saved event, from memory. Its own lock: cleanUp holds the store's while it reads the disk. */
-    static SavedEvent cached(String sessionId) {
+    /** Saved events in memory. Once loaded, reads take no lock (cleanUp holds the store's while it reads the disk). */
+    private static java.util.Map<String, SavedEvent> memory(Context context) {
         java.util.Map<String, SavedEvent> events = cache;
-        if (events == null) {
-            synchronized (cacheLock) {
-                if (cache == null) {
-                    events = new java.util.concurrent.ConcurrentHashMap<>();
-                    Context context = app.morphe.extension.shared.Utils.getContext();
-                    if (context != null) for (SavedEvent event : all(context)) events.put(event.sessionId, event);
-                    cache = events;
-                }
-                events = cache;
-            }
+        if (events != null) return events;
+        synchronized (cacheLock) {
+            if (cache == null && context != null) load(context);
+            return cache == null ? java.util.Collections.emptyMap() : cache;
         }
-        return events.get(sessionId);
+    }
+
+    /** Reads the cache under the store's lock: no save or removal lands between the read and it. */
+    private static synchronized void load(Context context) {
+        java.util.Map<String, SavedEvent> events = new java.util.concurrent.ConcurrentHashMap<>();
+        for (SavedEvent event : all(context)) events.put(event.sessionId, event);
+        cache = events;
+    }
+
+    /** The saved event, from memory. */
+    static SavedEvent cached(String sessionId) {
+        return memory(app.morphe.extension.shared.Utils.getContext()).get(sessionId);
+    }
+
+    /** All saved events from memory, newest first. */
+    static List<SavedEvent> saved(Context context) {
+        List<SavedEvent> events = new ArrayList<>(memory(context).values());
+        events.sort(Comparator.comparingLong((SavedEvent e) -> e.startMillis).reversed());
+        return events;
     }
 
     /** Saves the event's details. Returns the saved event, with its folder for the media files. */
@@ -106,8 +118,8 @@ public final class EventStore {
         }
     }
 
-    /** All saved events, newest first. */
-    public static synchronized List<SavedEvent> all(Context context) {
+    /** All saved events read from disk, newest first. */
+    private static synchronized List<SavedEvent> all(Context context) {
         List<SavedEvent> events = new ArrayList<>();
         File[] folders = root(context).listFiles(File::isDirectory);
         if (folders == null) return events;
@@ -125,10 +137,10 @@ public final class EventStore {
         return events;
     }
 
-    /** Saved events of one camera, newest first. */
+    /** Saved events of one camera from memory, newest first. */
     public static List<SavedEvent> forDevice(Context context, String deviceId) {
         List<SavedEvent> events = new ArrayList<>();
-        for (SavedEvent event : all(context)) {
+        for (SavedEvent event : saved(context)) {
             if (event.deviceId.equals(deviceId)) events.add(event);
         }
         return events;

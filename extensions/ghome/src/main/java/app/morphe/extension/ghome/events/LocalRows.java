@@ -1,5 +1,7 @@
 package app.morphe.extension.ghome.events;
 
+import static app.morphe.extension.shared.StringRef.str;
+
 import android.content.Context;
 
 import java.lang.reflect.Constructor;
@@ -132,7 +134,7 @@ public final class LocalRows {
         Class<?> sessionClass = templateSession.getClass();
         Object session = copy(templateSession);
         set(session, "sessionId", event.sessionId);
-        String title = event.title == null || event.title.trim().isEmpty() ? "Event" : event.title;
+        String title = event.title == null || event.title.trim().isEmpty() ? str("morphe_ghome_event") : event.title;
         Object templateTitle = get(templateSession, "title");
         java.util.regex.Pattern time = java.util.regex.Pattern.compile("\\d{1,2}:\\d{2}");
         set(session, "title", title);
@@ -250,9 +252,9 @@ public final class LocalRows {
         }
         String time = android.text.format.DateUtils.formatDateTime(context, event.startMillis + zoneOffset, flags);
         long seconds = Math.max(0, (event.endMillis - event.startMillis) / 1000);
-        String length = seconds >= 60
-                ? seconds / 60 + " min" + (seconds % 60 == 0 ? "" : " " + seconds % 60 + " sec")
-                : seconds + " sec";
+        String length = seconds < 60 ? str("morphe_ghome_length_seconds", seconds)
+                : seconds % 60 == 0 ? str("morphe_ghome_length_minutes", seconds / 60)
+                : str("morphe_ghome_length_minutes_seconds", seconds / 60, seconds % 60);
         return time + " · " + length;
     }
 

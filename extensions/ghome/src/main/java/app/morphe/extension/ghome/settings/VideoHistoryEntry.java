@@ -1,5 +1,7 @@
 package app.morphe.extension.ghome.settings;
 
+import static app.morphe.extension.shared.StringRef.str;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
@@ -32,17 +34,22 @@ public final class VideoHistoryEntry {
     private static void register(Activity activity) {
         try {
             if (activity.isFinishing() || activity.isDestroyed()) return;
-            String deviceId = activity.getIntent().getStringExtra("hgsDeviceId");
+            String deviceId = deviceId(activity);
             View decor = activity.getWindow().getDecorView();
             int headerId = id(activity, "header_title");
             int radiosId = id(activity, "radio_list_buttons");
             Logger.printDebug(() -> "VideoHistoryEntry ids " + headerId + " " + radiosId);
-            if (headerId == 0 || radiosId == 0) return;
+            if (radiosId == 0) return;
             ViewTreeObserver.OnGlobalLayoutListener listener = () -> {
                 try {
-                    TextView header = decor.findViewById(headerId);
-                    if (header == null || !header.isShown()
-                            || !TITLE.equalsIgnoreCase(header.getText().toString().trim())) return;
+                    if (!onVideoHistoryPage(decor, headerId)) {
+                        // The options' list is reused for other pages: no entry there.
+                        View stale = decor.findViewWithTag(TAG);
+                        if (stale != null && stale.getParent() instanceof ViewGroup) {
+                            ((ViewGroup) stale.getParent()).removeView(stale);
+                        }
+                        return;
+                    }
                     View radios = decor.findViewById(radiosId);
                     if (radios == null) return;
                     // The radio options' list: our row goes right after it.
@@ -66,6 +73,53 @@ public final class VideoHistoryEntry {
         } catch (Exception ex) {
             Logger.printException(() -> "VideoHistoryEntry failure", ex);
         }
+    }
+
+    /**
+     * The camera's id (the one its events carry). The older camera settings screen has it as
+     * "hgsDeviceId"; the newer one (HomeSettingsActivity) as "deviceId", in a form that may differ:
+     * then the camera whose events were shown last.
+     */
+    private static String deviceId(Activity activity) {
+        Intent intent = activity.getIntent();
+        String id = intent.getStringExtra("hgsDeviceId");
+        if (id != null) return id;
+        id = intent.getStringExtra("deviceId");
+        if (id != null && app.morphe.extension.ghome.events.EventFetch.known(activity, id)) return id;
+        String last = app.morphe.extension.ghome.events.EventSaver.lastDeviceId();
+        return last != null ? last : id;
+    }
+
+    /** Whether the page's title (its header, or the screen's toolbar) is "Video history". */
+    private static boolean onVideoHistoryPage(View decor, int headerId) {
+        if (headerId != 0) {
+            View header = decor.findViewById(headerId);
+            if (header instanceof TextView && header.isShown() && isTitle(((TextView) header).getText())) return true;
+        }
+        return toolbarTitled(decor);
+    }
+
+    private static boolean toolbarTitled(View view) {
+        if (!view.isShown()) return false;
+        if (view instanceof android.widget.Toolbar) return isTitle(((android.widget.Toolbar) view).getTitle());
+        if (view.getClass().getName().endsWith("Toolbar")) {
+            try {
+                Object title = view.getClass().getMethod("getTitle").invoke(view);
+                if (title instanceof CharSequence) return isTitle((CharSequence) title);
+            } catch (Exception ignored) {
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (toolbarTitled(group.getChildAt(i))) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isTitle(CharSequence text) {
+        return text != null && TITLE.equalsIgnoreCase(text.toString().trim());
     }
 
     private static int id(Activity activity, String name) {
@@ -107,7 +161,7 @@ public final class VideoHistoryEntry {
         titleLine.setOrientation(LinearLayout.HORIZONTAL);
         titleLine.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(activity);
-        title.setText("Saved on this device");
+        title.setText(str("morphe_ghome_saved_on_device"));
         copyStyle(nativeTitle, title, 16);
         titleLine.addView(title);
 

@@ -1,5 +1,7 @@
 package app.morphe.extension.ghome.events;
 
+import static app.morphe.extension.shared.StringRef.str;
+
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -77,6 +79,19 @@ public final class EventMarker {
         } catch (Exception ex) {
             Logger.printException(() -> "EventMarker failure", ex);
         }
+    }
+
+    /** The root view of a shown event row: the camera screen. Main thread. */
+    static View anyRowRoot() {
+        View attached = null;
+        for (WeakReference<LinearLayout> reference : shown.values()) {
+            LinearLayout panel = reference.get();
+            if (panel == null || !panel.isAttachedToWindow()) continue;
+            // A screen in the back stack is attached but not shown.
+            if (panel.isShown()) return panel.getRootView();
+            if (attached == null) attached = panel.getRootView();
+        }
+        return attached;
     }
 
     /** Updates the session's row, if shown. Any thread. */
@@ -204,7 +219,7 @@ public final class EventMarker {
         }
         icon.setVisibility(source == 0 ? View.GONE : View.VISIBLE);
         icon.setSource(source);
-        icon.setContentDescription(source == 2 ? "Saved on this device only" : "From Google");
+        icon.setContentDescription(str(source == 2 ? "morphe_ghome_source_device" : "morphe_ghome_source_google"));
     }
 
     /** A round icon: a cloud (Google) or a phone (this device only). */

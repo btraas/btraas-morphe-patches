@@ -83,12 +83,6 @@ val gmsCoreSupportPatch = bytecodePatch(
             )
         }
 
-        // Requests to Google's notification server name the original package, also in a cloned app.
-        mutableClassDefBy("Laqyo;").methods.first { it.name == "e" && it.parameterTypes.size == 7 }.addInstructions(
-            0,
-            "invoke-static { p4 }, Lapp/morphe/extension/ghome/gms/NotificationRegistrationPatch;->request(Ljava/lang/Object;)V"
-        )
-
         // GmsCore has no Home service: don't wait 20 seconds for it on every start.
         // The loader's request wrapper (request, name, fallback, int, boolean) reads the wait (a Duration).
         val loaderClass = mutableClassDefBy(HomeServiceDevicesFingerprint.originalMethod.definingClass)

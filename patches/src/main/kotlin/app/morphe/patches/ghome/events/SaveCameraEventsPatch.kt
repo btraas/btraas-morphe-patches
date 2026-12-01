@@ -102,6 +102,25 @@ private val saveCameraEventsResourcePatch = resourcePatch {
                 setAttribute("android:exported", "false")
                 setAttribute("android:permission", "android.permission.BIND_JOB_SERVICE")
             })
+            // A cloned app checks whether the original app is installed.
+            val queries = document.getElementsByTagName("queries").item(0) as? org.w3c.dom.Element
+                ?: document.createElement("queries").also { manifest.appendChild(it) }
+            queries.appendChild(document.createElement("package").apply {
+                setAttribute("android:name", "com.google.android.apps.chromecast.app")
+            })
+            // In a cloned app: the original app's camera notifications (enabled at runtime there).
+            application.appendChild(document.createElement("service").apply {
+                setAttribute("android:name", "app.morphe.extension.ghome.events.HomeNotificationListener")
+                setAttribute("android:exported", "true")
+                setAttribute("android:enabled", "false")
+                setAttribute("android:label", "@string/morphe_ghome_listener_label")
+                setAttribute("android:permission", "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE")
+                appendChild(document.createElement("intent-filter").apply {
+                    appendChild(document.createElement("action").apply {
+                        setAttribute("android:name", "android.service.notification.NotificationListenerService")
+                    })
+                })
+            })
         }
         document("res/layout/end_of_video_history_view.xml").use { document ->
             val container = document.documentElement

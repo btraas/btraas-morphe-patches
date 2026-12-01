@@ -1,5 +1,7 @@
 package app.morphe.extension.ghome.settings;
 
+import static app.morphe.extension.shared.StringRef.str;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -55,9 +57,11 @@ public final class CameraSettings {
     /** A short summary of the camera's settings. */
     public static String summary(String deviceId) {
         String events = keepEventHistory(deviceId)
-                ? "Events kept " + eventHistoryDays(deviceId) + " days" : "Events not kept";
+                ? str("morphe_ghome_summary_events_kept", eventHistoryDays(deviceId))
+                : str("morphe_ghome_summary_events_not_kept");
         String videos = saveEventVideos(deviceId)
-                ? "videos kept " + eventVideoHours(deviceId) + " hours" : "videos not saved";
-        return events + ", " + videos;
+                ? str("morphe_ghome_summary_videos_kept", eventVideoHours(deviceId))
+                : str("morphe_ghome_summary_videos_not_saved");
+        return str("morphe_ghome_summary", events, videos);
     }
 }
