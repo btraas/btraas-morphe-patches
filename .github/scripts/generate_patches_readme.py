@@ -59,7 +59,6 @@ HIDDEN_PATCHES = {
     "Custom app name",
     "GmsCore support",
     "Support cloned app sign-in",
-    "Unsupported sign-in notice",
 }
 INCLUDE_UNIVERSAL = False
 

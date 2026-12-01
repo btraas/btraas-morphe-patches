@@ -49,9 +49,8 @@ private val signInOptionsResourcePatch = resourcePatch {
     }
 }
 
-@Suppress("unused")
+/** Always applied, through the patches that depend on it: not an option. */
 val signInOptionsPatch = bytecodePatch(
-    name = "Unsupported sign-in notice",
     description = "Dims Facebook sign-in, which cannot work in a patched app, and Google sign-in " +
             "when GmsCore is not available. Tapping them explains how to sign in with email and password instead.",
 ) {

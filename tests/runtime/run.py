@@ -243,7 +243,8 @@ def patch(config, apk, package, app_name, output):
 
 
 def patches_file():
-    files = sorted((ROOT / "patches" / "build" / "libs").glob("patches-*.mpp"), key=lambda f: f.stat().st_mtime)
+    files = sorted((f for f in (ROOT / "patches" / "build" / "libs").glob("patches-*.mpp")
+                    if not f.stem.endswith(("-sources", "-javadoc"))), key=lambda f: f.stat().st_mtime)
     if not files:
         raise RuntimeError("No patches file. Run ./gradlew buildAndroid first, or pass --build.")
     return files[-1].name

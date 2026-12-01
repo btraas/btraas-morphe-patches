@@ -9,6 +9,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patches.mfp.misc.extension.sharedExtensionPatch
+import app.morphe.patches.mfp.misc.signin.signInOptionsPatch
 import app.morphe.patches.mfp.shared.Constants.COMPATIBILITY_MFP
 import app.morphe.patches.shared.gms.applyGmsCoreSupport
 import app.morphe.patches.shared.gms.gmsCoreManifestPatch
@@ -71,7 +72,7 @@ val gmsCoreSupportPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_MFP)
 
     // The package name is left as is: "Clone app" changes it when the user wants it changed.
-    dependsOn(gmsCoreManifestPatch(MFP_PACKAGE_NAME, MFP_SIGNATURE), signInBridgeResourcePatch, sharedExtensionPatch)
+    dependsOn(gmsCoreManifestPatch(MFP_PACKAGE_NAME, MFP_SIGNATURE), signInBridgeResourcePatch, sharedExtensionPatch, signInOptionsPatch)
 
     execute {
         applyGmsCoreSupport()

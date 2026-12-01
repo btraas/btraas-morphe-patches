@@ -9,6 +9,7 @@ import app.morphe.patches.all.misc.resources.addAppResources
 import app.morphe.patches.all.misc.resources.addResourcesPatch
 import app.morphe.patches.all.misc.resources.setAddResourceLocale
 import app.morphe.patches.mfp.misc.extension.sharedExtensionPatch
+import app.morphe.patches.mfp.misc.signin.signInOptionsPatch
 import app.morphe.patches.mfp.shared.Constants.COMPATIBILITY_MFP
 import app.morphe.patches.mfp.shared.Constants.LOCALES_MFP
 import app.morphe.util.ResourceGroup
@@ -98,6 +99,7 @@ val settingsPatch = bytecodePatch(
 
     dependsOn(
         sharedExtensionPatch,
+        signInOptionsPatch,
         addResourcesPatch,
         settingsResourcePatch,
     )
