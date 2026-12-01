@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   push:
 
+# One release at a time, so two quick pushes don't both try to release.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     name: Release
