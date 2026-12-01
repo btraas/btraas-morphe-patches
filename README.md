@@ -41,7 +41,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 | Patch | Details |
 |---|---|
-| **Save camera events** | Saves camera events on the device: their details and snapshots for a number of days, and optionally their video for a number of hours. Set the times in Morphe settings. |
+| [**Save camera events**](patches/src/main/kotlin/app/morphe/patches/ghome/events/SaveCameraEventsPatch.kt) | Saves camera events on the device: their details and snapshots, and optionally their video, for a number of hours (24 by default; events at least as long as videos). Set the hours in Morphe settings. |
 
 #### MyFitnessPal (com.myfitnesspal.android)
 
