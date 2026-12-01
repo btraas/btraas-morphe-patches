@@ -263,13 +263,45 @@ public final class DiaryTabPatch {
             View mainBar = main == null ? null : TabBarView.find(main.getWindow().getDecorView());
             if (mainBar != null) setSelectedTab(mainBar, args[0]);
         }
+        Activity main = mainActivity.get();
+        // The listener belongs to the main screen. If Android destroyed that screen while the
+        // diary was open, the main screen is created again with its own listener and
+        // shows its first tab.
+        if (main == null || main.isDestroyed()) return;
         try {
-            Method target = listener.getClass().getMethod(method.getName(), method.getParameterTypes());
-            target.setAccessible(true);
-            target.invoke(listener, args);
+            invokeListener(listener, method, args);
         } catch (Exception ex) {
-            Logger.printException(() -> "forwardToMainScreen failure", ex);
+            // The main screen is stopped while the diary covers it, and can refuse to change
+            // tabs until it is resumed. Try again then.
+            Logger.printDebug(() -> "Forwarding the tab tap after the main screen resumes: " + rootCause(ex));
+            main.registerActivityLifecycleCallbacks(new SimpleLifecycle() {
+                @Override
+                public void onActivityPostResumed(Activity a) {
+                    a.unregisterActivityLifecycleCallbacks(this);
+                    try {
+                        invokeListener(listener, method, args);
+                    } catch (Exception retryEx) {
+                        Logger.printException(() -> "forwardToMainScreen failure", rootCauseOf(retryEx));
+                    }
+                }
+            });
         }
+    }
+
+    private static void invokeListener(Object listener, Method method, Object[] args) throws Exception {
+        Method target = listener.getClass().getMethod(method.getName(), method.getParameterTypes());
+        target.setAccessible(true);
+        target.invoke(listener, args);
+    }
+
+    /** The exception thrown by the app, instead of the reflection exception around it. */
+    private static Throwable rootCauseOf(Throwable ex) {
+        return ex instanceof java.lang.reflect.InvocationTargetException && ex.getCause() != null
+                ? ex.getCause() : ex;
+    }
+
+    private static String rootCause(Throwable ex) {
+        return String.valueOf(rootCauseOf(ex));
     }
 
     private static void setSelectedTab(View bar, Object tab) {
