@@ -34,6 +34,7 @@ import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
@@ -72,6 +73,8 @@ private lateinit var packageNameOption: Option<String>
  *
  * @return The package name if it is already valid, otherwise the fixed package name.
  */
+private const val CLONE_LABEL_STRING = "morphe_clone_app_label"
+
 internal fun fixPackageName(packageName: String): String {
     if (packageName.matches(VALID_PACKAGE_NAME_REGEX)) return packageName
 
@@ -174,6 +177,47 @@ internal fun applyGetPackageName(oldPackageName: String, classToChange: String) 
     }
 }
 
+/** The clone's name ends with " Morphe", to tell it from the original app on the home screen. */
+private val cloneLabelPatch = resourcePatch {
+    finalize {
+        // A string label gets a new string in each language with the suffix; the labels point at it.
+        var appLabel: String? = null
+        resourceXml("AndroidManifest.xml").use { manifest ->
+            appLabel = manifest.elements("application").firstOrNull()?.attribute("android:label")
+        }
+        val label = appLabel
+        var cloneLabel: String? = null
+        if (label != null && label.startsWith("@string/")) {
+            val name = label.removePrefix("@string/")
+            // The default language first: without it, the new string would be missing elsewhere.
+            val files = listOf("res/values/strings.xml") +
+                listDecodableFiles("res/values-*/strings.xml").filter { it != "res/values/strings.xml" }
+            for (path in files) {
+                var added = false
+                resourceXml(path).use { strings ->
+                    val value = strings.resourceOrNull(name)?.text
+                    if (value.isNullOrEmpty() || value.startsWith("@") || value.endsWith(" Morphe")) return@use
+                    strings.root.appendChild("string") {
+                        setAttribute("name", CLONE_LABEL_STRING)
+                        text = "$value Morphe"
+                    }
+                    added = true
+                }
+                if (path != "res/values/strings.xml") continue
+                if (!added) break
+                cloneLabel = "@string/$CLONE_LABEL_STRING"
+            }
+        } else if (label != null && !label.endsWith(" Morphe")) {
+            cloneLabel = "$label Morphe"
+        }
+        if (cloneLabel != null) resourceXml("AndroidManifest.xml").use { manifest ->
+            (manifest.elements("application") + manifest.elements("activity") + manifest.elements("activity-alias"))
+                .filter { it.attribute("android:label") == label }
+                .forEach { it.setAttribute("android:label", cloneLabel!!) }
+        }
+    }
+}
+
 val cloneAppPatch = patch(
     name = "Clone app",
     description = "Changes the app package name to allow installing the same app multiple times. " +
@@ -218,6 +262,8 @@ val cloneAppPatch = patch(
             "$originalPackageName.morphe"
         }
     }
+
+    dependsOn(cloneLabelPatch)
 
     dependsOn(patch {
         execute {
