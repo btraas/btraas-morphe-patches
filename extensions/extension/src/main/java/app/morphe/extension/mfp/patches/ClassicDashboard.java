@@ -274,7 +274,8 @@ public final class ClassicDashboard {
         avatar.setImageDrawable(drawable("ic_avatar_placeholder"));
         avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
         avatar.setOnClickListener(v -> data.openProfile());
-        int avatarSize = Math.round(activity.getResources().getDisplayMetrics().widthPixels * 0.11f);
+        // A fixed size, like the bell. A share of the screen width is too large on wide screens.
+        int avatarSize = dp(40);
         row.addView(avatar, new FrameLayout.LayoutParams(avatarSize, avatarSize, Gravity.START | Gravity.CENTER_VERTICAL));
 
         LinearLayout middle = new LinearLayout(activity);
