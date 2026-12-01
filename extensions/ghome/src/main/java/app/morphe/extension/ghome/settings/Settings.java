@@ -15,8 +15,8 @@ public class Settings extends BaseSettings {
 
     /** Keep each camera event's details and preview images on the device. */
     public static final BooleanSetting KEEP_EVENT_HISTORY = new BooleanSetting("morphe_ghome_keep_event_history", TRUE);
-    /** Days to keep saved event details and previews. */
-    public static final IntegerSetting EVENT_HISTORY_DAYS = new IntegerSetting("morphe_ghome_event_history_days", 7);
+    /** Hours to keep saved event details and previews. Never shorter than the videos' time. */
+    public static final IntegerSetting EVENT_HISTORY_HOURS = new IntegerSetting("morphe_ghome_event_history_hours", 24);
 
     /** Download event videos only on Wi-Fi (all cameras). Others wait until Wi-Fi is back. */
     public static final BooleanSetting VIDEOS_WIFI_ONLY = new BooleanSetting("morphe_ghome_videos_wifi_only", FALSE);

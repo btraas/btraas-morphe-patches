@@ -80,8 +80,8 @@ public final class EndOfHistoryView extends LinearLayout {
         boolean events = CameraSettings.keepEventHistory(deviceId);
         boolean clips = CameraSettings.saveEventVideos(deviceId);
         summary.setText(!events && !clips ? str("morphe_ghome_end_nothing_saved") : str("morphe_ghome_end_saved",
-                events ? str("morphe_ghome_end_days_of_events", CameraSettings.eventHistoryDays(deviceId)) : str("morphe_ghome_end_no_events"),
-                clips ? str("morphe_ghome_end_hours_of_clips", CameraSettings.eventVideoHours(deviceId)) : str("morphe_ghome_end_no_clips")));
+                events ? str("morphe_ghome_end_events", CameraSettings.duration(CameraSettings.eventHistoryHours(deviceId))) : str("morphe_ghome_end_no_events"),
+                clips ? str("morphe_ghome_end_clips", CameraSettings.duration(CameraSettings.eventVideoHours(deviceId))) : str("morphe_ghome_end_no_clips")));
     }
 
     private int color(int attr) {

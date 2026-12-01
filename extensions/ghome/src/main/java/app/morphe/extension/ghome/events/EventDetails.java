@@ -206,7 +206,7 @@ public final class EventDetails {
         long now = System.currentTimeMillis();
         String deviceId = event != null ? event.deviceId : null;
         if (event != null) {
-            long left = event.startMillis + TimeUnit.DAYS.toMillis(Math.max(1, CameraSettings.eventHistoryDays(deviceId))) - now;
+            long left = event.startMillis + TimeUnit.HOURS.toMillis(Math.max(1, CameraSettings.eventHistoryHours(deviceId))) - now;
             eventLine.setText(str("morphe_ghome_event_saved", left(left)));
         } else {
             eventLine.setText(str(status.event == SaveStatus.State.FAILED ? "morphe_ghome_event_failed" : "morphe_ghome_event_saving"));

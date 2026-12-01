@@ -5,7 +5,7 @@ import static app.morphe.extension.shared.StringRef.str;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
-import android.preference.ListPreference;
+import android.preference.EditTextPreference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceScreen;
@@ -71,17 +71,17 @@ public class MorpheSettingsActivity extends Activity {
                 history.addPreference(toggle(CameraSettings.KEEP_EVENT_HISTORY,
                         CameraSettings.keepEventHistory(deviceId), str("morphe_ghome_keep_event_history_title"),
                         str("morphe_ghome_keep_event_history_summary")));
-                history.addPreference(choice(CameraSettings.EVENT_HISTORY_DAYS,
-                        CameraSettings.eventHistoryDays(deviceId), str("morphe_ghome_keep_events_for"), "morphe_ghome_days",
-                        new int[]{1, 3, 7, 14, 30, 90}));
+                eventHours = choice(CameraSettings.EVENT_HISTORY_HOURS,
+                        CameraSettings.eventHistoryHours(deviceId), str("morphe_ghome_keep_events_for"));
+                history.addPreference(eventHours);
 
                 PreferenceCategory videos = category(screen, str("morphe_ghome_event_videos_category"));
                 videos.addPreference(toggle(CameraSettings.SAVE_EVENT_VIDEOS,
                         CameraSettings.saveEventVideos(deviceId), str("morphe_ghome_save_event_videos_title"),
                         str("morphe_ghome_save_event_videos_summary")));
-                videos.addPreference(choice(CameraSettings.EVENT_VIDEO_HOURS,
-                        CameraSettings.eventVideoHours(deviceId), str("morphe_ghome_keep_videos_for"), "morphe_ghome_hours",
-                        new int[]{3, 6, 12, 24, 48, 72, 168}));
+                videoHours = choice(CameraSettings.EVENT_VIDEO_HOURS,
+                        CameraSettings.eventVideoHours(deviceId), str("morphe_ghome_keep_videos_for"));
+                videos.addPreference(videoHours);
 
                 PreferenceCategory all = category(screen, str("morphe_ghome_all_cameras_category"));
                 SwitchPreference show = new ColoredSwitch(getContext());
@@ -131,6 +131,8 @@ public class MorpheSettingsActivity extends Activity {
             }
         }
 
+        private EditTextPreference eventHours;
+        private EditTextPreference videoHours;
         private android.preference.Preference background;
         private android.preference.Preference notifications;
 
@@ -198,31 +200,55 @@ public class MorpheSettingsActivity extends Activity {
             else app.morphe.extension.ghome.events.BackgroundSaver.schedule(context);
         }
 
-        private ListPreference choice(String name, int current, String title, String unitFormat, int[] values) {
-            ListPreference preference = new ListPreference(getContext());
+        /** A number of hours, typed in. */
+        private EditTextPreference choice(String name, int current, String title) {
+            EditTextPreference preference = new EditTextPreference(getContext());
             preference.setPersistent(false);
             preference.setTitle(title);
-            String[] labels = new String[values.length];
-            String[] keys = new String[values.length];
-            for (int i = 0; i < values.length; i++) {
-                labels[i] = str(unitFormat, values[i]);
-                keys[i] = String.valueOf(values[i]);
-            }
-            preference.setEntries(labels);
-            preference.setEntryValues(keys);
-            preference.setValue(String.valueOf(current));
-            preference.setSummary(str(unitFormat, current));
+            preference.setDialogTitle(str("morphe_ghome_hours_dialog_title", title));
+            preference.getEditText().setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            preference.getEditText().setSelectAllOnFocus(true);
+            show(preference, current);
             preference.setOnPreferenceChangeListener((p, value) -> {
-                int chosen = Integer.parseInt((String) value);
+                int chosen;
+                try {
+                    chosen = Integer.parseInt(((String) value).trim());
+                } catch (NumberFormatException ex) {
+                    chosen = 0;
+                }
+                if (chosen < 1 || chosen > MAX_HOURS) {
+                    android.widget.Toast.makeText(getContext(), str("morphe_ghome_hours_invalid", MAX_HOURS),
+                            android.widget.Toast.LENGTH_SHORT).show();
+                    return false;
+                }
                 CameraSettings.put(deviceId, name, chosen);
-                p.setSummary(str(unitFormat, chosen));
+                show((EditTextPreference) p, chosen);
+                // Events are kept at least as long as their videos.
+                if (name.equals(CameraSettings.EVENT_VIDEO_HOURS)
+                        && CameraSettings.eventHistoryHours(deviceId) <= chosen) {
+                    CameraSettings.put(deviceId, CameraSettings.EVENT_HISTORY_HOURS, chosen);
+                    show(eventHours, chosen);
+                } else if (name.equals(CameraSettings.EVENT_HISTORY_HOURS)
+                        && CameraSettings.eventVideoHours(deviceId) > chosen) {
+                    CameraSettings.put(deviceId, CameraSettings.EVENT_VIDEO_HOURS, chosen);
+                    show(videoHours, chosen);
+                }
                 EventStore.cleanUpAsync(getContext().getApplicationContext());
                 // A longer time saves events and clips not saved yet: save them now.
                 app.morphe.extension.ghome.events.EventSaver.settingsChanged();
                 app.morphe.extension.ghome.events.BackgroundSaver.saveNow(getContext().getApplicationContext());
-                return true;
+                return false;
             });
             return preference;
+        }
+
+        /** Ten years. */
+        private static final int MAX_HOURS = 87_600;
+
+        private static void show(EditTextPreference preference, int hours) {
+            if (preference == null) return;
+            preference.setText(String.valueOf(hours));
+            preference.setSummary(str("morphe_ghome_hours", hours));
         }
     }
 }

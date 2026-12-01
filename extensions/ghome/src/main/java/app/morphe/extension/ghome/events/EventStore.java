@@ -24,7 +24,7 @@ import app.morphe.extension.shared.Logger;
  * Camera events saved on the device, one folder per event in the app's files:
  * morphe_events/{sessionId}/ with event.json, snapshot images and the video. Nothing is saved to
  * the gallery. Videos are removed after the video retention (hours), whole events after the
- * history retention (days).
+ * history retention (hours, never shorter).
  */
 public final class EventStore {
     private static final String FOLDER = "morphe_events";
@@ -179,7 +179,7 @@ public final class EventStore {
         for (SavedEvent event : all(context)) {
             String id = event.deviceId;
             long videoAge = TimeUnit.HOURS.toMillis(Math.max(1, CameraSettings.eventVideoHours(id)));
-            long eventAge = TimeUnit.DAYS.toMillis(Math.max(1, CameraSettings.eventHistoryDays(id)));
+            long eventAge = TimeUnit.HOURS.toMillis(Math.max(1, CameraSettings.eventHistoryHours(id)));
             boolean keepVideos = CameraSettings.saveEventVideos(id);
             boolean keepEvents = CameraSettings.keepEventHistory(id);
             long age = now - Math.max(event.startMillis, 0);
