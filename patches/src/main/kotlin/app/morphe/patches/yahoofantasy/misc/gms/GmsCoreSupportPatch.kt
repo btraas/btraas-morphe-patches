@@ -52,7 +52,6 @@ val gmsCoreSupportPatch = bytecodePatch(
     name = "GmsCore support",
     description = "Uses GmsCore (microG) instead of Google Play services, so Sign in with Google " +
             "works in the patched app. Requires GmsCore to be installed.",
-    default = false,
 ) {
     compatibleWith(COMPATIBILITY_YAHOO_FANTASY)
 
