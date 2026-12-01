@@ -9,7 +9,7 @@ import app.morphe.extension.shared.settings.IntegerSetting;
 
 public class Settings extends BaseSettings {
     /** Save each new camera event's video recording to the device. */
-    public static final BooleanSetting SAVE_EVENT_VIDEOS = new BooleanSetting("morphe_ghome_save_event_videos", FALSE);
+    public static final BooleanSetting SAVE_EVENT_VIDEOS = new BooleanSetting("morphe_ghome_save_event_videos", TRUE);
     /** Hours to keep saved event videos. */
     public static final IntegerSetting EVENT_VIDEO_HOURS = new IntegerSetting("morphe_ghome_event_video_hours", 24);
 
