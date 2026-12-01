@@ -44,7 +44,7 @@ internal object PlayersTabFactoryFingerprint : Fingerprint(
 @Suppress("unused")
 val classicPlayersListPatch = bytecodePatch(
     name = "Classic players list",
-    description = "Adds a switch to the Morphe settings to bring back the league's Players tab " +
+    description = "Adds a switch to bring back the league's Players tab " +
         "from before May 2026, with Top Available Players and its full list and filters.",
 ) {
     compatibleWith(COMPATIBILITY_YAHOO_FANTASY)

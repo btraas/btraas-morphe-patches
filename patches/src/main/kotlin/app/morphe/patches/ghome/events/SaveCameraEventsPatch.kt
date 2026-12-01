@@ -178,8 +178,7 @@ private val SESSION_LABELS = listOf(
 @Suppress("unused")
 val saveCameraEventsPatch = bytecodePatch(
     name = "Save camera events",
-    description = "Saves camera events on the device: their details and snapshots, and optionally their video, " +
-            "for a number of hours (24 by default; events at least as long as videos). Set the hours in Morphe settings.",
+    description = "Saves camera events on device for a number of hours (24 by default).",
 ) {
     compatibleWith(COMPATIBILITY_GOOGLE_HOME)
 

@@ -35,7 +35,7 @@ internal object ProfileCoinPillToStringFingerprint : Fingerprint(
 @Suppress("unused")
 val homeItemsPatch = bytecodePatch(
     name = "Customize home screen",
-    description = "Adds switches to the Morphe settings to hide parts of the home screen, such as " +
+    description = "Adds switches to hide parts of the home screen, such as " +
         "the promo banners and the shop button.",
 ) {
     compatibleWith(COMPATIBILITY_YAHOO_FANTASY)

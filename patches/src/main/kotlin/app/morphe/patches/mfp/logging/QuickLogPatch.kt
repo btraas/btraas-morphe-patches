@@ -53,7 +53,7 @@ internal object CopyMealFingerprint : Fingerprint(
 @Suppress("unused")
 val preventDoubleLoggingPatch = bytecodePatch(
     name = "Prevent double logging",
-    description = "Ignores a second tap on a quick log + button within 2 seconds, and its vibration, " +
+    description = "Ignores a second tap on a quick log + button within 2 seconds, " +
             "so an item isn't logged twice by accident.",
 ) {
     compatibleWith(COMPATIBILITY_MFP)

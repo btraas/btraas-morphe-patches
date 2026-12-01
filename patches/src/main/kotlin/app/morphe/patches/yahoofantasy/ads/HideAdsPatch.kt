@@ -23,7 +23,7 @@ internal object AdsDisabledFingerprint : Fingerprint(
 @Suppress("unused")
 val hideAdsPatch = bytecodePatch(
     name = "Hide ads",
-    description = "Hides ads, including video ads. Can be turned off in the Morphe settings.",
+    description = "Hides ads, including video ads. Can be turned off.",
 ) {
     compatibleWith(COMPATIBILITY_YAHOO_FANTASY)
 

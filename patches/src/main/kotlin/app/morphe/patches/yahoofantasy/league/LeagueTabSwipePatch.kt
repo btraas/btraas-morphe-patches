@@ -32,7 +32,7 @@ internal object SubNavViewCreatedFingerprint : Fingerprint(
 @Suppress("unused")
 val leagueTabSwipePatch = bytecodePatch(
     name = "Disable league tab swiping",
-    description = "Adds a switch to the Morphe settings to stop swiping from moving between the " +
+    description = "Adds a switch to stop swiping from moving between the " +
         "Team, Standings, Players and League tabs, so wide tables scroll sideways instead.",
 ) {
     compatibleWith(COMPATIBILITY_YAHOO_FANTASY)

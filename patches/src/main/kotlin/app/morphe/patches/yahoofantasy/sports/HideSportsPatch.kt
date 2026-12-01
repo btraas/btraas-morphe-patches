@@ -53,7 +53,7 @@ internal object NotificationDroppedFingerprint : Fingerprint(
 @Suppress("unused")
 val hideSportsPatch = bytecodePatch(
     name = "Hide sports",
-    description = "Adds switches to the Morphe settings to hide a sport from the app.",
+    description = "Adds switches to hide a sport from the app.",
 ) {
     compatibleWith(COMPATIBILITY_YAHOO_FANTASY)
 

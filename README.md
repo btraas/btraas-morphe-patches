@@ -41,7 +41,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 | Patch | Details |
 |---|---|
-| [**Save camera events**](patches/src/main/kotlin/app/morphe/patches/ghome/events/SaveCameraEventsPatch.kt) | Saves camera events on the device: their details and snapshots, and optionally their video, for a number of hours (24 by default; events at least as long as videos). Set the hours in Morphe settings. |
+| [**Save camera events**](patches/src/main/kotlin/app/morphe/patches/ghome/events/SaveCameraEventsPatch.kt) | Saves camera events on device for a number of hours (24 by default). |
 
 #### MyFitnessPal (com.myfitnesspal.android)
 
@@ -52,7 +52,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 | Patch | Details |
 |---|---|
 | [**Classic dashboard**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/dashboard/ClassicDashboardPatch.kt) | Adds an option to show the dashboard from before April 2026, replacing the Today tab. |
-| [**Classic diary**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/diary/ClassicDiaryPatch.kt) | Adds an option to show the diary in the layout from before April 2026: a Goal - Food + Exercise = Remaining summary, and meals with their entries and ADD FOOD. |
+| [**Classic diary**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/diary/ClassicDiaryPatch.kt) | Adds an option to show the diary in the classic layout from before April 2026: "Goal - Food + Exercise = Remaining" etc. |
 | [**Custom weekly goal**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/CustomWeeklyGoalPatch.kt) | Adds options to enter a custom weekly goal, such as losing 2.5 lb per week, to the Weekly Goal pop-up and the Welcome back screen's Goal pace. |
 | [**Customize Today tab**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/today/CustomizeTodayPatch.kt) | Adds options to show, hide and reorder the sections of the Today tab. |
 | [**Customize tab bar**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/tabbar/TabBarPatch.kt) | Adds options to show or hide tab bar items, and a Diary tab that opens the full diary. |
@@ -60,7 +60,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 | [**Hide ads**](patches/src/main/kotlin/app/morphe/patches/mfp/ad/HideAdsPatch.kt) | Adds an option to hide ads. |
 | [**Hide premium promotions**](patches/src/main/kotlin/app/morphe/patches/mfp/premium/HidePremiumPromotionsPatch.kt) | Adds an option to hide premium pop-ups shown at launch and after registration, promo cards and nudges. |
 | [**Hide recipe suggestions**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/recipes/HideRecipeSuggestionsPatch.kt) | Adds an option to hide recipe suggestions, such as "Need more protein?". |
-| [**Prevent double logging**](patches/src/main/kotlin/app/morphe/patches/mfp/logging/QuickLogPatch.kt) | Ignores a second tap on a quick log + button within 2 seconds, and its vibration, so an item isn't logged twice by accident. |
+| [**Prevent double logging**](patches/src/main/kotlin/app/morphe/patches/mfp/logging/QuickLogPatch.kt) | Ignores a second tap on a quick log + button within 2 seconds, so an item isn't logged twice by accident. |
 | [**Undo quick log**](patches/src/main/kotlin/app/morphe/patches/mfp/logging/QuickLogPatch.kt) | After a quick log with a + button, shows Undo for a few seconds to remove the item again. |
 
 #### Yahoo Fantasy Sports (com.yahoo.mobile.client.android.fantasyfootball)
@@ -71,12 +71,12 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 | Patch | Details |
 |---|---|
-| [**Classic players list**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/players/ClassicPlayersListPatch.kt) | Adds a switch to the Morphe settings to bring back the league's Players tab from before May 2026, with Top Available Players and its full list and filters. |
-| [**Customize home screen**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/home/HomeItemsPatch.kt) | Adds switches to the Morphe settings to hide parts of the home screen, such as the promo banners and the shop button. |
-| [**Disable league tab swiping**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/league/LeagueTabSwipePatch.kt) | Adds a switch to the Morphe settings to stop swiping from moving between the Team, Standings, Players and League tabs, so wide tables scroll sideways instead. |
+| [**Classic players list**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/players/ClassicPlayersListPatch.kt) | Adds a switch to bring back the league's Players tab from before May 2026, with Top Available Players and its full list and filters. |
+| [**Customize home screen**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/home/HomeItemsPatch.kt) | Adds switches to hide parts of the home screen, such as the promo banners and the shop button. |
+| [**Disable league tab swiping**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/league/LeagueTabSwipePatch.kt) | Adds a switch to stop swiping from moving between the Team, Standings, Players and League tabs, so wide tables scroll sideways instead. |
 | [**Game start reminder**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/notifications/GameReminderPatch.kt) | Adds a notification 30 minutes before the first game of the day that your players play in, if you have not opened one of your teams yet that day. Game times come from ESPN's public scoreboard, which is sent only the sport and the date. |
-| [**Hide ads**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/ads/HideAdsPatch.kt) | Hides ads, including video ads. Can be turned off in the Morphe settings. |
-| [**Hide sports**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/sports/HideSportsPatch.kt) | Adds switches to the Morphe settings to hide a sport from the app. |
+| [**Hide ads**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/ads/HideAdsPatch.kt) | Hides ads, including video ads. Can be turned off. |
+| [**Hide sports**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/sports/HideSportsPatch.kt) | Adds switches to hide a sport from the app. |
 | [**Remember Players filters**](patches/src/main/kotlin/app/morphe/patches/yahoofantasy/players/PlayersFiltersPatch.kt) | Opens the Players tab with the filters last used for each sport, such as the stats period and position, instead of the defaults. Also works with the Classic players list. |
 <!-- PATCHES_END -->
 

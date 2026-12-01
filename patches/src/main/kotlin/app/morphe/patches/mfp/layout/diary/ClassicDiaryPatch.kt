@@ -33,8 +33,8 @@ internal object ClassicDiaryOnCreateFingerprint : Fingerprint(
 @Suppress("unused")
 val classicDiaryPatch = bytecodePatch(
     name = "Classic diary",
-    description = "Adds an option to show the diary in the layout from before April 2026: " +
-        "a Goal - Food + Exercise = Remaining summary, and meals with their entries and ADD FOOD."
+    description = "Adds an option to show the diary in the classic layout from before April 2026: " +
+        "\"Goal - Food + Exercise = Remaining\" etc."
 ) {
     compatibleWith(COMPATIBILITY_MFP)
 
