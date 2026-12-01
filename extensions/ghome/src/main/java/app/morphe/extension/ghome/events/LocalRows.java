@@ -90,12 +90,19 @@ public final class LocalRows {
                 // The oldest event Google listed (event rows only: placeholders have other times).
                 if (start <= now && start > now - java.util.concurrent.TimeUnit.DAYS.toMillis(7)) oldestStart = Math.min(oldestStart, start);
             }
-            if (template == null) return rows;
+            if (template != null) {
+                remember(context, template, sessionOf(template));
+                zoneOffset = zoneOffset(sessionOf(template));
+            } else {
+                // Google lists no event (a quiet few hours): a row made from the remembered classes.
+                template = madeTemplate(context);
+                if (template == null) return rows;
+                oldestStart = now;
+            }
             Object templateSession = sessionOf(template);
 
             oldestStart = Math.min(oldestStart, EventSaver.oldestListed(deviceId));
             if (oldestStart == Long.MAX_VALUE) return rows;
-            zoneOffset = zoneOffset(templateSession);
             List<Object> local = new ArrayList<>();
             List<SavedEvent> saved = new ArrayList<>(EventStore.forDevice(context, deviceId));
             // Longest first, so a later copy of the same event (saved again under another id) is dropped.
@@ -175,6 +182,104 @@ public final class LocalRows {
         Method ofEpochMilli = instantClass.getMethod("ofEpochMilli", long.class);
         return constructor.newInstance(ofEpochMilli.invoke(null, event.startMillis),
                 ofEpochMilli.invoke(null, event.endMillis), session, new ArrayList<>());
+    }
+
+    private static final String TEMPLATE_PREFS = "morphe_ghome_rows";
+
+    /** The row and Session class names: "row;session". Modified during patching. */
+    private static String templateClasses() {
+        return "";
+    }
+
+    /**
+     * Remembers the row and Session classes, the Session's plain values (numbers, flags) and the
+     * time zone difference, to make rows when Google lists no event.
+     */
+    private static void remember(Context context, Object row, Object session) {
+        try {
+            android.content.SharedPreferences prefs = context.getSharedPreferences(TEMPLATE_PREFS, Context.MODE_PRIVATE);
+            StringBuilder values = new StringBuilder();
+            for (Field field : allFields(session.getClass())) {
+                if (Modifier.isStatic(field.getModifiers()) || !field.getType().isPrimitive()) continue;
+                field.setAccessible(true);
+                values.append(field.getName()).append('=').append(field.get(session)).append(';');
+            }
+            String rowClass = row.getClass().getName();
+            String sessionClass = session.getClass().getName();
+            if (rowClass.equals(prefs.getString("row", null)) && sessionClass.equals(prefs.getString("session", null))
+                    && values.toString().equals(prefs.getString("values", null))) return;
+            prefs.edit().putString("row", rowClass).putString("session", sessionClass)
+                    .putString("values", values.toString()).putLong("zone", zoneOffset(session)).apply();
+        } catch (Exception ex) {
+            Logger.printException(() -> "LocalRows remember failure", ex);
+        }
+    }
+
+    /** A row like the app's, with an empty Session, from the remembered classes; or null. */
+    private static Object madeTemplate(Context context) {
+        try {
+            android.content.SharedPreferences prefs = context.getSharedPreferences(TEMPLATE_PREFS, Context.MODE_PRIVATE);
+            String[] patched = templateClasses().split(";");
+            String rowName = prefs.getString("row", patched.length == 2 ? patched[0] : null);
+            String sessionName = prefs.getString("session", patched.length == 2 ? patched[1] : null);
+            if (rowName == null || sessionName == null) return null;
+            ClassLoader loader = context.getClassLoader();
+            Class<?> sessionClass = Class.forName(sessionName, true, loader);
+            Constructor<?> constructor = rowConstructor(Class.forName(rowName, true, loader));
+            if (constructor == null || constructor.getParameterTypes()[2] != sessionClass) return null;
+            java.util.Map<String, String> values = new java.util.HashMap<>();
+            for (String pair : prefs.getString("values", "").split(";")) {
+                int split = pair.indexOf('=');
+                if (split > 0) values.put(pair.substring(0, split), pair.substring(split + 1));
+            }
+
+            Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
+            Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
+            theUnsafe.setAccessible(true);
+            Object session = unsafeClass.getMethod("allocateInstance", Class.class).invoke(theUnsafe.get(null), sessionClass);
+            for (Field field : allFields(sessionClass)) {
+                if (Modifier.isStatic(field.getModifiers())) continue;
+                field.setAccessible(true);
+                Class<?> type = field.getType();
+                String value = values.get(field.getName());
+                if (type == int.class) field.setInt(session, value == null ? 0 : Integer.parseInt(value));
+                else if (type == long.class) field.setLong(session, value == null ? 0 : Long.parseLong(value));
+                else if (type == double.class) field.setDouble(session, value == null ? 0 : Double.parseDouble(value));
+                else if (type == float.class) field.setFloat(session, value == null ? 0 : Float.parseFloat(value));
+                else if (type == boolean.class) field.setBoolean(session, Boolean.parseBoolean(value));
+                else if (type == String.class) field.set(session, "");
+                else if (type == List.class) field.set(session, new ArrayList<>());
+                else if (type == Set.class) field.set(session, new HashSet<>());
+                else if (type == java.util.Map.class) field.set(session, new java.util.HashMap<>());
+                else if (!type.isPrimitive()) field.set(session, defaultOf(type));
+            }
+            Class<?> instantClass = constructor.getParameterTypes()[0];
+            Object now = instantClass.getMethod("ofEpochMilli", long.class).invoke(null, System.currentTimeMillis());
+            zoneOffset = prefs.getLong("zone", 0);
+            return constructor.newInstance(now, now, session, new ArrayList<>());
+        } catch (Throwable ex) {
+            Logger.printException(() -> "LocalRows template failure", ex);
+            return null;
+        }
+    }
+
+    /** A protobuf message's default instance (its static field of its own type), a URL holder, or null. */
+    private static Object defaultOf(Class<?> type) {
+        try {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) && field.getType() == type) {
+                    field.setAccessible(true);
+                    Object value = field.get(null);
+                    if (value != null) return value;
+                }
+            }
+            // Not the platform's (an Intent): only the app's own URL holder.
+            if (!type.getName().startsWith("android.") && !type.isInterface() && !Modifier.isAbstract(type.getModifiers())) {
+                return type.getConstructor(String.class).newInstance("Unresolvable");
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     /** The start of the oldest row added to the list last shown, or Long.MAX_VALUE. */

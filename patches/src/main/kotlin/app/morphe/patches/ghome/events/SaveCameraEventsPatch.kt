@@ -508,5 +508,20 @@ val saveCameraEventsPatch = bytecodePatch(
                 replaceInstruction(index, "const-string v$register, \"$value\"")
             }
         setMarkerString("sessionGetter", sessionGetter)
+
+        // The history list's event row class (Instant start, Instant end, Session, List): saved
+        // events are shown with it even when Google lists no event to copy.
+        val rowParameters = listOf("Lj\$/time/Instant;", "Lj\$/time/Instant;", toString.definingClass, "Ljava/util/List;")
+        val rowClass = classDefBy { classDef ->
+            classDef.methods.any { method ->
+                method.name == "<init>" && method.parameterTypes.map { it.toString() } == rowParameters
+            }
+        }
+        fun javaName(type: String) = type.removePrefix("L").removeSuffix(";").replace('/', '.')
+        mutableClassDefBy("Lapp/morphe/extension/ghome/events/LocalRows;").methods.first { it.name == "templateClasses" }.apply {
+            val index = instructions.indexOfFirst { it.opcode == Opcode.CONST_STRING }
+            val register = getInstruction<OneRegisterInstruction>(index).registerA
+            replaceInstruction(index, "const-string v$register, \"${javaName(rowClass.type)};${javaName(toString.definingClass)}\"")
+        }
     }
 }
