@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "patches": [
     {
       "name": "Allow side-by-side install",
@@ -62,7 +62,7 @@
     },
     {
       "name": "Classic diary",
-      "description": "Adds an option to show the diary in the layout from before April 2026: a Goal - Food + Exercise = Remaining summary, and meals with their entries and ADD FOOD.",
+      "description": "Adds an option to show the diary in the classic layout from before April 2026: \"Goal - Food + Exercise = Remaining\" etc.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -91,7 +91,7 @@
     },
     {
       "name": "Classic players list",
-      "description": "Adds a switch to the Morphe settings to bring back the league's Players tab from before May 2026, with Top Available Players and its full list and filters.",
+      "description": "Adds a switch to bring back the league's Players tab from before May 2026, with Top Available Players and its full list and filters.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -294,7 +294,7 @@
     },
     {
       "name": "Customize home screen",
-      "description": "Adds switches to the Morphe settings to hide parts of the home screen, such as the promo banners and the shop button.",
+      "description": "Adds switches to hide parts of the home screen, such as the promo banners and the shop button.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -352,7 +352,7 @@
     },
     {
       "name": "Disable league tab swiping",
-      "description": "Adds a switch to the Morphe settings to stop swiping from moving between the Team, Standings, Players and League tabs, so wide tables scroll sideways instead.",
+      "description": "Adds a switch to stop swiping from moving between the Team, Standings, Players and League tabs, so wide tables scroll sideways instead.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -553,7 +553,7 @@
     },
     {
       "name": "Hide ads",
-      "description": "Hides ads, including video ads. Can be turned off in the Morphe settings.",
+      "description": "Hides ads, including video ads. Can be turned off.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -640,7 +640,7 @@
     },
     {
       "name": "Hide sports",
-      "description": "Adds switches to the Morphe settings to hide a sport from the app.",
+      "description": "Adds switches to hide a sport from the app.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -669,7 +669,7 @@
     },
     {
       "name": "Prevent double logging",
-      "description": "Ignores a second tap on a quick log + button within 2 seconds, and its vibration, so an item isn't logged twice by accident.",
+      "description": "Ignores a second tap on a quick log + button within 2 seconds, so an item isn't logged twice by accident.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -727,7 +727,7 @@
     },
     {
       "name": "Save camera events",
-      "description": "Saves camera events on the device: their details and snapshots, and optionally their video, for a number of hours (24 by default; events at least as long as videos). Set the hours in Morphe settings.",
+      "description": "Saves camera events on device for a number of hours (24 by default).",
       "default": true,
       "category": null,
       "compatiblePackages": [

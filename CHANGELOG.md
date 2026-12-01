@@ -1,3 +1,10 @@
+## [1.0.1](https://github.com/btraas/btraas-morphe-patches/compare/v1.0.0...v1.0.1) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **MyFitnessPal:** Give the classic dashboard profile icon a fixed size ([131a6f8](https://github.com/btraas/btraas-morphe-patches/commit/131a6f888d52ee2af9069e74218e5168b9615d45))
+* **MyFitnessPal:** Retry a tab switch from the Diary tab after the main screen resumes ([3a5fe66](https://github.com/btraas/btraas-morphe-patches/commit/3a5fe666cbff024a1a3806b51899b60c0d69d545))
+
 ## 1.0.0 (2026-12-01)
 
 ### ✨ New Features
