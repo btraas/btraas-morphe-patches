@@ -53,7 +53,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 |---|---|
 | [**Classic dashboard**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/dashboard/ClassicDashboardPatch.kt) | Adds an option to show the dashboard from before April 2026, replacing the Today tab. |
 | [**Classic diary**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/diary/ClassicDiaryPatch.kt) | Adds an option to show the diary in the classic layout from before April 2026: "Goal - Food + Exercise = Remaining" etc. |
-| [**Custom weekly goal**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/CustomWeeklyGoalPatch.kt) | Adds options to enter a custom weekly goal, such as losing 2.5 lb per week, to the Weekly Goal pop-up and the Welcome back screen's Goal pace. |
+| [**Custom weekly goal**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/CustomWeeklyGoalPatch.kt) | Adds options to enter a custom weekly goal, such as losing 1.25 lb per week, to the Weekly Goal pop-up and the Welcome back screen's Goal pace. |
 | [**Customize Today tab**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/today/CustomizeTodayPatch.kt) | Adds options to show, hide and reorder the sections of the Today tab. |
 | [**Customize tab bar**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/tabbar/TabBarPatch.kt) | Adds options to show or hide tab bar items, and a Diary tab that opens the full diary. |
 | [**Fix Goals screen crash**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/FixGoalsScreenCrashPatch.kt) | Fixes a crash when opening Goals (Manage my goals) while today's goals are not yet saved on the phone, such as on a new account. |
