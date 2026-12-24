@@ -10,6 +10,7 @@ public final class Hooks {
 
     /** Injection point. Called by the main screen after super.onCreate(). */
     public static void onMainCreated(Activity activity) {
+        DefaultLayout.onMainCreated(activity);
         if (TargetSdkPatch.isPatchIncluded()) TargetSdkPatch.onMainCreated(activity);
         Network.onMainCreated(activity);
         if (UploadSettingsPatch.isPatchIncluded()) UploadSettingsPatch.register(activity.getApplication());

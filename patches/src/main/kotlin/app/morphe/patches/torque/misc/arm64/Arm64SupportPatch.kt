@@ -37,9 +37,8 @@ private val arm64ResourcePatch = resourcePatch {
 @Suppress("unused")
 val arm64SupportPatch = bytecodePatch(
     name = "Arm64 support",
-    description = "Adds a 64-bit serial port library, so the app installs on devices that only run 64-bit " +
-            "apps, such as the Pixel 7 and later. On 64-bit devices the surface plot chart is hidden, " +
-            "as the library that draws it only exists for 32-bit.",
+    description = "Adds 64-bit support, so phones without Arm32 emulation (such as Pixel 7 and later) can run it. " +
+            "Surface plot chart currently unsupported.",
 ) {
     compatibleWith(COMPATIBILITY_TORQUE_PRO)
 

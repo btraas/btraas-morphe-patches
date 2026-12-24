@@ -31,8 +31,8 @@ val disableTelemetryPatch = bytecodePatch(
     description = "Allows connections to the Wi-Fi adapter, OpenStreetMap, theme downloads and a custom " +
             "website if you enter one. Disables all other network access, including torque-bhp.com and " +
             "ian-hawkins.com (update checks, optional tracking, etc.), social media and OpenStreetMap track " +
-            "uploads (not working anyway), and anything else. Web upload no longer defaults to Torque's servers, " +
-            "and the dashboard map loads its tiles from OpenStreetMap instead of Torque's servers.",
+            "uploads (not working anyway), and anything else. Dashboard map now loads its tiles from " +
+            "OpenStreetMap instead of Torque's servers.",
 ) {
     compatibleWith(COMPATIBILITY_TORQUE_PRO)
 
