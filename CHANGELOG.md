@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-24)
+
+### ✨ New Features
+
+* **Torque Pro:** Add patches for Torque Pro 1.8.202 ([335e652](https://github.com/btraas/btraas-morphe-patches/commit/335e652500d010e8f77b79f230079fd7e64b4cfa))
+
 ## [1.2.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-24)
 
 ### ✨ New Features
