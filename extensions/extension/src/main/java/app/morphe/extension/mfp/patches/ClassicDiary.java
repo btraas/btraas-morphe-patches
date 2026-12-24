@@ -92,6 +92,8 @@ public final class ClassicDiary {
         if (!enabled()) return;
         try {
             boolean tabMode = activity.getIntent().getBooleanExtra(DiaryTabPatch.EXTRA_DIARY_TAB, false);
+            // The Diary tab's own hook does this in tab mode.
+            if (!tabMode) DiaryIdleFix.attach(activity);
             new ClassicDiary(activity, tabMode).install();
         } catch (Exception ex) {
             Logger.printException(() -> "ClassicDiary attach failure", ex);
