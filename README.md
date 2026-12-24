@@ -21,7 +21,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> `main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**19 patches** across **3 apps**
+> `main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**25 patches** across **4 apps**
 
 ### All apps
 
@@ -29,7 +29,8 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 |---|---|---|---|---|---|---|
 | 1 | <img src="https://publicmetadata.co.uk/com.google.android.apps.chromecast.app" width="24" height="24" align="absmiddle" alt=""> [**Google Home**](#google-home-comgoogleandroidappschromecastapp) | Longer video event retention | 1 | `4.39.10.1` (Nov 20, 2026) | ✅ Yes | [`com.google.android.apps.chromecast.app`](https://play.google.com/store/apps/details?id=com.google.android.apps.chromecast.app) |
 | 2 | <img src="https://publicmetadata.co.uk/com.myfitnesspal.android" width="24" height="24" align="absmiddle" alt=""> [**MyFitnessPal**](#myfitnesspal-commyfitnesspalandroid) | Classic UI, hide ads | 11 | `26.46.0` (Nov 17, 2026) | ✅ Yes | [`com.myfitnesspal.android`](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
-| 3 | <img src="https://publicmetadata.co.uk/com.yahoo.mobile.client.android.fantasyfootball" width="24" height="24" align="absmiddle" alt=""> [**Yahoo Fantasy Sports**](#yahoo-fantasy-sports-comyahoomobileclientandroidfantasyfootball) | Classic UI, hide ads and specific sports | 7 | `12.13.1` (Nov 26, 2026) | ✅ Yes | [`com.yahoo.mobile.client.android.fantasyfootball`](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.fantasyfootball) |
+| 3 | <img src="https://publicmetadata.co.uk/org.prowl.torque" width="24" height="24" align="absmiddle" alt=""> [**Torque Pro**](#torque-pro-orgprowltorque) | Modernization (modern SDK, arm64, edge-to-edge etc) | 6 | `1.8.202` | — | [`org.prowl.torque`](https://play.google.com/store/apps/details?id=org.prowl.torque) |
+| 4 | <img src="https://publicmetadata.co.uk/com.yahoo.mobile.client.android.fantasyfootball" width="24" height="24" align="absmiddle" alt=""> [**Yahoo Fantasy Sports**](#yahoo-fantasy-sports-comyahoomobileclientandroidfantasyfootball) | Classic UI, hide ads and specific sports | 7 | `12.13.1` (Nov 26, 2026) | ✅ Yes | [`com.yahoo.mobile.client.android.fantasyfootball`](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.fantasyfootball) |
 
 ### Patches by app
 
@@ -62,6 +63,21 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 | [**Hide recipe suggestions**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/recipes/HideRecipeSuggestionsPatch.kt) | Adds an option to hide recipe suggestions, such as "Need more protein?". |
 | [**Prevent double logging**](patches/src/main/kotlin/app/morphe/patches/mfp/logging/QuickLogPatch.kt) | Ignores a second tap on a quick log + button within 2 seconds, so an item isn't logged twice by accident. |
 | [**Undo quick log**](patches/src/main/kotlin/app/morphe/patches/mfp/logging/QuickLogPatch.kt) | After a quick log with a + button, shows Undo for a few seconds to remove the item again. |
+
+#### Torque Pro (org.prowl.torque)
+
+<img src="https://publicmetadata.co.uk/org.prowl.torque" width="48" height="48" alt="">
+
+**Supported versions:** `1.8.202`
+
+| Patch | Details |
+|---|---|
+| [**Arm64 support**](patches/src/main/kotlin/app/morphe/patches/torque/misc/arm64/Arm64SupportPatch.kt) | Adds a 64-bit serial port library, so the app installs on devices that only run 64-bit apps, such as the Pixel 7 and later. On 64-bit devices the surface plot chart is hidden, as the library that draws it only exists for 32-bit. |
+| **Bump target SDK to 37 (Android 17)** | Beta: reworked permissions, makes Google Play Protect happy. Keeps the connection to the adapter running in the background with a notification, and asks for Bluetooth, nearby devices, notification and "All files access" permissions to keep Torque's folder where it is. |
+| [**Disable network**](patches/src/main/kotlin/app/morphe/patches/torque/network/DisableNetworkPatch.kt) | Blocks all network access except Wi-Fi OBD adapters and other devices on your local network. Map tiles, theme downloads, and web upload to a server outside your local network stop working. |
+| [**Disable telemetry**](patches/src/main/kotlin/app/morphe/patches/torque/network/DisableTelemetryPatch.kt) | Allows connections to the Wi-Fi adapter, OpenStreetMap, theme downloads and a custom website if you enter one. Disables all other network access, including torque-bhp.com and ian-hawkins.com (update checks, optional tracking, etc.), social media and OpenStreetMap track uploads (not working anyway), and anything else. Web upload no longer defaults to Torque's servers, and the dashboard map loads its tiles from OpenStreetMap instead of Torque's servers. |
+| [**Disable unsupported features**](patches/src/main/kotlin/app/morphe/patches/torque/logging/DisableUnsupportedFeaturesPatch.kt) | Greys out Twitter and Facebook logging in Data Logging &amp; Upload, which no longer work, and only turns on web upload once you enter a webserver URL. |
+| [**Support current Android versions**](patches/src/main/kotlin/app/morphe/patches/torque/misc/compatibility/ModernAndroidPatch.kt) | Makes the app install and run on current Android versions. Asks for the permissions that older versions granted on install before the app starts, and fixes the notification of the floating display and sharing screenshots and logs. |
 
 #### Yahoo Fantasy Sports (com.yahoo.mobile.client.android.fantasyfootball)
 

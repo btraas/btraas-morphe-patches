@@ -32,6 +32,60 @@
       "options": []
     },
     {
+      "name": "Arm64 support",
+      "description": "Adds a 64-bit serial port library, so the app installs on devices that only run 64-bit apps, such as the Pixel 7 and later. On 64-bit devices the surface plot chart is hidden, as the library that draws it only exists for 32-bit.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.prowl.torque",
+          "name": "Torque Pro",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8.202",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bump target SDK to 37 (Android 17)",
+      "description": "Beta: reworked permissions, makes Google Play Protect happy. Keeps the connection to the adapter running in the background with a notification, and asks for Bluetooth, nearby devices, notification and \"All files access\" permissions to keep Torque's folder where it is.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.prowl.torque",
+          "name": "Torque Pro",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8.202",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Classic dashboard",
       "description": "Adds an option to show the dashboard from before April 2026, replacing the Today tab.",
       "default": true,
@@ -372,6 +426,87 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable network",
+      "description": "Blocks all network access except Wi-Fi OBD adapters and other devices on your local network. Map tiles, theme downloads, and web upload to a server outside your local network stop working.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.prowl.torque",
+          "name": "Torque Pro",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8.202",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "Allows connections to the Wi-Fi adapter, OpenStreetMap, theme downloads and a custom website if you enter one. Disables all other network access, including torque-bhp.com and ian-hawkins.com (update checks, optional tracking, etc.), social media and OpenStreetMap track uploads (not working anyway), and anything else. Web upload no longer defaults to Torque's servers, and the dashboard map loads its tiles from OpenStreetMap instead of Torque's servers.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.prowl.torque",
+          "name": "Torque Pro",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8.202",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable unsupported features",
+      "description": "Greys out Twitter and Facebook logging in Data Logging & Upload, which no longer work, and only turns on web upload once you enter a webserver URL.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.prowl.torque",
+          "name": "Torque Pro",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8.202",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -774,6 +909,33 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Support current Android versions",
+      "description": "Makes the app install and run on current Android versions. Asks for the permissions that older versions granted on install before the app starts, and fixes the notification of the floating display and sharing screenshots and logs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.prowl.torque",
+          "name": "Torque Pro",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8.202",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
