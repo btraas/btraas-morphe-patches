@@ -21,14 +21,14 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> `main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**19 patches** across **3 apps**
+> `main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**22 patches** across **3 apps**
 
 ### All apps
 
 | # | App | Highlights | Patches | Version | Latest | Package |
 |---|---|---|---|---|---|---|
 | 1 | <img src="https://publicmetadata.co.uk/com.google.android.apps.chromecast.app" width="24" height="24" align="absmiddle" alt=""> [**Google Home**](#google-home-comgoogleandroidappschromecastapp) | Longer video event retention | 1 | `4.39.10.1` (Nov 20, 2026) | ⚠️ Newer release on Dec 17, 2026 | [`com.google.android.apps.chromecast.app`](https://play.google.com/store/apps/details?id=com.google.android.apps.chromecast.app) |
-| 2 | <img src="https://publicmetadata.co.uk/com.myfitnesspal.android" width="24" height="24" align="absmiddle" alt=""> [**MyFitnessPal**](#myfitnesspal-commyfitnesspalandroid) | Classic UI, hide ads | 11 | `26.46.0` (Nov 17, 2026) | ⚠️ Newer release on Dec 11, 2026 | [`com.myfitnesspal.android`](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
+| 2 | <img src="https://publicmetadata.co.uk/com.myfitnesspal.android" width="24" height="24" align="absmiddle" alt=""> [**MyFitnessPal**](#myfitnesspal-commyfitnesspalandroid) | Classic UI, hide ads | 14 | `26.46.0` (Nov 17, 2026) | ⚠️ Newer release on Dec 11, 2026 | [`com.myfitnesspal.android`](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
 | 3 | <img src="https://publicmetadata.co.uk/com.yahoo.mobile.client.android.fantasyfootball" width="24" height="24" align="absmiddle" alt=""> [**Yahoo Fantasy Sports**](#yahoo-fantasy-sports-comyahoomobileclientandroidfantasyfootball) | Classic UI, hide ads and specific sports | 7 | `12.13.1` (Nov 26, 2026) | ⚠️ Newer release on Dec 21, 2026 | [`com.yahoo.mobile.client.android.fantasyfootball`](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.fantasyfootball) |
 
 ### Patches by app
@@ -57,11 +57,14 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 | [**Customize Today tab**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/today/CustomizeTodayPatch.kt) | Adds options to show, hide and reorder the sections of the Today tab. |
 | [**Customize tab bar**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/tabbar/TabBarPatch.kt) | Adds options to show or hide tab bar items, and a Diary tab that opens the full diary. |
 | [**Fix Goals screen crash**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/FixGoalsScreenCrashPatch.kt) | Fixes a crash when opening Goals (Manage my goals) while today's goals are not yet saved on the phone, such as on a new account. |
+| [**Goal weight date**](patches/src/main/kotlin/app/morphe/patches/mfp/goals/GoalWeightDatePatch.kt) | Adds an optional goal weight date row to the Goals screen, saved on the device. |
 | [**Hide ads**](patches/src/main/kotlin/app/morphe/patches/mfp/ad/HideAdsPatch.kt) | Adds an option to hide ads. |
 | [**Hide premium promotions**](patches/src/main/kotlin/app/morphe/patches/mfp/premium/HidePremiumPromotionsPatch.kt) | Adds an option to hide premium pop-ups shown at launch and after registration, promo cards and nudges. |
 | [**Hide recipe suggestions**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/recipes/HideRecipeSuggestionsPatch.kt) | Adds an option to hide recipe suggestions, such as "Need more protein?". |
 | [**Prevent double logging**](patches/src/main/kotlin/app/morphe/patches/mfp/logging/QuickLogPatch.kt) | Ignores a second tap on a quick log + button within 2 seconds, so an item isn't logged twice by accident. |
 | [**Undo quick log**](patches/src/main/kotlin/app/morphe/patches/mfp/logging/QuickLogPatch.kt) | After a quick log with a + button, shows Undo for a few seconds to remove the item again. |
+| [**Weight change**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/progress/WeightChangePatch.kt) | Shows the estimated weekly weight change for the selected time range above the weight chart, and the change since the previous entry on each weight entry: green toward the goal weight, red away from it. |
+| [**Weight chart**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/progress/WeightChartPatch.kt) | Adds options for the number of labels and grid lines on the measurements screen's weight chart, and an optional goal weight date, drawn as a dashed goal line. |
 
 #### Yahoo Fantasy Sports (com.yahoo.mobile.client.android.fantasyfootball)
 

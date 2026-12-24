@@ -1,3 +1,14 @@
+## [1.2.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-24)
+
+### ✨ New Features
+
+* **MyFitnessPal:** Add `Weight change`, `Weight chart` and `Goal weight date` patches ([e1f86ee](https://github.com/btraas/btraas-morphe-patches/commit/e1f86ee61702f7ed8ef851b6c4d6f8e7b8b7784b))
+
+### 🐛 Bug Fixes
+
+* **MyFitnessPal - Classic diary:** Show meal totals over 1,000 and entries with brackets in their name ([22a844d](https://github.com/btraas/btraas-morphe-patches/commit/22a844db7cfb1d11a16ce480713e410ddc05664a))
+* **MyFitnessPal:** Open food and exercise search from the diary after 30 minutes, instead of the dashboard ([a54004b](https://github.com/btraas/btraas-morphe-patches/commit/a54004bf3083b9ea3aa2a59a769ffc8a512da7d9))
+
 ## [1.1.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.0.1...v1.1.0) (2026-12-01)
 
 ### ✨ New Features

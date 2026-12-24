@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
     {
       "name": "Allow side-by-side install",
@@ -236,7 +236,7 @@
     },
     {
       "name": "Custom weekly goal",
-      "description": "Adds options to enter a custom weekly goal, such as losing 2.5 lb per week, to the Weekly Goal pop-up and the Welcome back screen's Goal pace.",
+      "description": "Adds options to enter a custom weekly goal, such as losing 1.25 lb per week, to the Weekly Goal pop-up and the Welcome back screen's Goal pace.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -523,6 +523,35 @@
       "options": []
     },
     {
+      "name": "Goal weight date",
+      "description": "Adds an optional goal weight date row to the Goals screen, saved on the device.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.myfitnesspal.android",
+          "name": "MyFitnessPal",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0066EE",
+          "signatures": [
+            "e2f39185315095611b23f9602cef6332a89db8960ee76a45fb41eeef4975d95d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide ads",
       "description": "Adds an option to hide ads.",
       "default": true,
@@ -784,6 +813,64 @@
     {
       "name": "Undo quick log",
       "description": "After a quick log with a + button, shows Undo for a few seconds to remove the item again.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.myfitnesspal.android",
+          "name": "MyFitnessPal",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0066EE",
+          "signatures": [
+            "e2f39185315095611b23f9602cef6332a89db8960ee76a45fb41eeef4975d95d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Weight change",
+      "description": "Shows the estimated weekly weight change for the selected time range above the weight chart, and the change since the previous entry on each weight entry: green toward the goal weight, red away from it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.myfitnesspal.android",
+          "name": "MyFitnessPal",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0066EE",
+          "signatures": [
+            "e2f39185315095611b23f9602cef6332a89db8960ee76a45fb41eeef4975d95d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Weight chart",
+      "description": "Adds options for the number of labels and grid lines on the measurements screen's weight chart, and an optional goal weight date, drawn as a dashed goal line.",
       "default": true,
       "category": null,
       "compatiblePackages": [
