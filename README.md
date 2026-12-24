@@ -21,7 +21,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> `main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**28 patches** across **4 apps**
+> `main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **5 apps**
 
 ### All apps
 
@@ -29,8 +29,9 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 |---|---|---|---|---|---|---|
 | 1 | <img src="https://publicmetadata.co.uk/com.google.android.apps.chromecast.app" width="24" height="24" align="absmiddle" alt=""> [**Google Home**](#google-home-comgoogleandroidappschromecastapp) | Longer video event retention | 1 | `4.39.10.1` (Nov 20, 2026) | ⚠️ Newer release on Dec 17, 2026 | [`com.google.android.apps.chromecast.app`](https://play.google.com/store/apps/details?id=com.google.android.apps.chromecast.app) |
 | 2 | <img src="https://publicmetadata.co.uk/com.myfitnesspal.android" width="24" height="24" align="absmiddle" alt=""> [**MyFitnessPal**](#myfitnesspal-commyfitnesspalandroid) | Classic UI, hide ads | 14 | `26.46.0` (Nov 17, 2026) | ⚠️ Newer release on Dec 11, 2026 | [`com.myfitnesspal.android`](https://play.google.com/store/apps/details?id=com.myfitnesspal.android) |
-| 3 | <img src="https://publicmetadata.co.uk/org.prowl.torque" width="24" height="24" align="absmiddle" alt=""> [**Torque Pro**](#torque-pro-orgprowltorque) | Modernization (modern SDK, arm64, edge-to-edge etc) | 6 | `1.8.202` | — | [`org.prowl.torque`](https://play.google.com/store/apps/details?id=org.prowl.torque) |
-| 4 | <img src="https://publicmetadata.co.uk/com.yahoo.mobile.client.android.fantasyfootball" width="24" height="24" align="absmiddle" alt=""> [**Yahoo Fantasy Sports**](#yahoo-fantasy-sports-comyahoomobileclientandroidfantasyfootball) | Classic UI, hide ads and specific sports | 7 | `12.13.1` (Nov 26, 2026) | ⚠️ Newer release on Dec 21, 2026 | [`com.yahoo.mobile.client.android.fantasyfootball`](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.fantasyfootball) |
+| 3 | <img src="https://publicmetadata.co.uk/org.prowl.torquefree" width="24" height="24" align="absmiddle" alt=""> [**Torque Lite**](#torque-lite-orgprowltorquefree) | Modernization, fix theme browser, hide ads | 4 | `1.2.22` | — | [`org.prowl.torquefree`](https://play.google.com/store/apps/details?id=org.prowl.torquefree) |
+| 4 | <img src="https://publicmetadata.co.uk/org.prowl.torque" width="24" height="24" align="absmiddle" alt=""> [**Torque Pro**](#torque-pro-orgprowltorque) | Modernization (modern SDK, arm64, edge-to-edge etc) | 6 | `1.8.202` | — | [`org.prowl.torque`](https://play.google.com/store/apps/details?id=org.prowl.torque) |
+| 5 | <img src="https://publicmetadata.co.uk/com.yahoo.mobile.client.android.fantasyfootball" width="24" height="24" align="absmiddle" alt=""> [**Yahoo Fantasy Sports**](#yahoo-fantasy-sports-comyahoomobileclientandroidfantasyfootball) | Classic UI, hide ads and specific sports | 7 | `12.13.1` (Nov 26, 2026) | ⚠️ Newer release on Dec 21, 2026 | [`com.yahoo.mobile.client.android.fantasyfootball`](https://play.google.com/store/apps/details?id=com.yahoo.mobile.client.android.fantasyfootball) |
 
 ### Patches by app
 
@@ -67,6 +68,19 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 | [**Weight change**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/progress/WeightChangePatch.kt) | Shows the estimated weekly weight change for the selected time range above the weight chart, and the change since the previous entry on each weight entry: green toward the goal weight, red away from it. |
 | [**Weight chart**](patches/src/main/kotlin/app/morphe/patches/mfp/layout/progress/WeightChartPatch.kt) | Adds options for the number of labels and grid lines on the measurements screen's weight chart, and an optional goal weight date, drawn as a dashed goal line. |
 
+#### Torque Lite (org.prowl.torquefree)
+
+<img src="https://publicmetadata.co.uk/org.prowl.torquefree" width="48" height="48" alt="">
+
+**Supported versions:** `1.2.22`
+
+| Patch | Details |
+|---|---|
+| **Bump target SDK to 37 (Android 17)** | Edge to edge &amp; taller screen support, reworked permissions (makes Google Play Protect happy). Asks for permissions as required by newer SDK (full file access, nearby devices). |
+| [**Fix theme browsing**](patches/src/main/kotlin/app/morphe/patches/torquelite/misc/themes/ThemeBrowsingPatch.kt) | Switch to newer URL for themes that Torque Pro uses that was never backfilled to Torque Lite. |
+| [**Hide ads**](patches/src/main/kotlin/app/morphe/patches/torquelite/ad/HideAdsPatch.kt) | Hides the ad banner at the bottom of the screen, and stops loading ads. |
+| [**Support current Android versions**](patches/src/main/kotlin/app/morphe/patches/torquelite/misc/compatibility/ModernAndroidPatch.kt) | Makes the app install and run on current Android versions. Asks for the permissions that older versions granted on install before the app starts, and fixes the status notification, GPS and sharing logs. |
+
 #### Torque Pro (org.prowl.torque)
 
 <img src="https://publicmetadata.co.uk/org.prowl.torque" width="48" height="48" alt="">
@@ -75,10 +89,10 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 | Patch | Details |
 |---|---|
-| [**Arm64 support**](patches/src/main/kotlin/app/morphe/patches/torque/misc/arm64/Arm64SupportPatch.kt) | Adds a 64-bit serial port library, so the app installs on devices that only run 64-bit apps, such as the Pixel 7 and later. On 64-bit devices the surface plot chart is hidden, as the library that draws it only exists for 32-bit. |
-| **Bump target SDK to 37 (Android 17)** | Beta: reworked permissions, makes Google Play Protect happy. Keeps the connection to the adapter running in the background with a notification, and asks for Bluetooth, nearby devices, notification and "All files access" permissions to keep Torque's folder where it is. |
+| [**Arm64 support**](patches/src/main/kotlin/app/morphe/patches/torque/misc/arm64/Arm64SupportPatch.kt) | Adds 64-bit support, so phones without Arm32 emulation (such as Pixel 7 and later) can run it. Surface plot chart currently unsupported. |
+| **Bump target SDK to 37 (Android 17)** | Edge to edge &amp; taller screen support, reworked permissions (makes Google Play Protect happy). Keeps the connection to the adapter running in the background with a notification, and asks for permissions as required by newer SDK (full file access, nearby devices). |
 | [**Disable network**](patches/src/main/kotlin/app/morphe/patches/torque/network/DisableNetworkPatch.kt) | Blocks all network access except Wi-Fi OBD adapters and other devices on your local network. Map tiles, theme downloads, and web upload to a server outside your local network stop working. |
-| [**Disable telemetry**](patches/src/main/kotlin/app/morphe/patches/torque/network/DisableTelemetryPatch.kt) | Allows connections to the Wi-Fi adapter, OpenStreetMap, theme downloads and a custom website if you enter one. Disables all other network access, including torque-bhp.com and ian-hawkins.com (update checks, optional tracking, etc.), social media and OpenStreetMap track uploads (not working anyway), and anything else. Web upload no longer defaults to Torque's servers, and the dashboard map loads its tiles from OpenStreetMap instead of Torque's servers. |
+| [**Disable telemetry**](patches/src/main/kotlin/app/morphe/patches/torque/network/DisableTelemetryPatch.kt) | Allows connections to the Wi-Fi adapter, OpenStreetMap, theme downloads and a custom website if you enter one. Disables all other network access, including torque-bhp.com and ian-hawkins.com (update checks, optional tracking, etc.), social media and OpenStreetMap track uploads (not working anyway), and anything else. Dashboard map now loads its tiles from OpenStreetMap instead of Torque's servers. |
 | [**Disable unsupported features**](patches/src/main/kotlin/app/morphe/patches/torque/logging/DisableUnsupportedFeaturesPatch.kt) | Greys out Twitter and Facebook logging in Data Logging &amp; Upload, which no longer work, and only turns on web upload once you enter a webserver URL. |
 | [**Support current Android versions**](patches/src/main/kotlin/app/morphe/patches/torque/misc/compatibility/ModernAndroidPatch.kt) | Makes the app install and run on current Android versions. Asks for the permissions that older versions granted on install before the app starts, and fixes the notification of the floating display and sharing screenshots and logs. |
 

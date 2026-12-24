@@ -46,11 +46,14 @@ internal class CallRewrite(
     }
 }
 
-/** Replaces the calls everywhere outside the extension. Returns how many of each it replaced. */
+/** Replaces the calls everywhere outside the extensions. Returns how many of each it replaced. */
 internal fun BytecodePatchContext.rewriteCalls(calls: List<CallRewrite>): Map<CallRewrite, Int> {
     val callers = mutableListOf<Method>()
     classDefForEach { classDef ->
-        if (classDef.type.startsWith("$EXTENSION_PACKAGE/")) return@classDefForEach
+        // Torque Pro's and Torque Lite's extensions.
+        if (classDef.type.startsWith("$EXTENSION_PACKAGE/") || classDef.type.startsWith("${EXTENSION_PACKAGE}lite/")) {
+            return@classDefForEach
+        }
         classDef.methods.filterTo(callers) { method ->
             method.implementation?.instructions?.any { instruction ->
                 calls.any { it.matches(classDef.type, instruction) }

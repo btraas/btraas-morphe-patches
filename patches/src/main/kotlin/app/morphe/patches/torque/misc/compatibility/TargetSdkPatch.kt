@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.torque.shared.hookDefaultPlacements
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patches.torque.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.torque.misc.extension.torqueExtensionPatch
@@ -149,15 +150,19 @@ private val targetSdkResourcePatch = resourcePatch {
 @Suppress("unused")
 val targetSdkPatch = bytecodePatch(
     name = "Bump target SDK to $TARGET_SDK (Android $TARGET_ANDROID)",
-    description = "Beta: reworked permissions, makes Google Play Protect happy. Keeps the connection to the " +
-            "adapter running in the background with a notification, and asks for Bluetooth, nearby devices, " +
-            "notification and \"All files access\" permissions to keep Torque's folder where it is.",
+    description = "Edge to edge & taller screen support, reworked permissions (makes Google Play Protect happy). " +
+            "Keeps the connection to the adapter running in the background with a notification, and asks for " +
+            "permissions as required by newer SDK (full file access, nearby devices).",
 ) {
     compatibleWith(COMPATIBILITY_TORQUE_PRO)
 
     dependsOn(modernAndroidPatch, targetSdkResourcePatch, torqueExtensionPatch)
 
     execute {
+        // Edge to edge: the default layout's dials go in the safe area.
+        val placements = hookDefaultPlacements("Lo/ᐸ;", "$EXTENSION_PACKAGE/DefaultLayout;")
+        check(placements == 5) { "Default layout changed: $placements" }
+
         val calls = listOf(
             // Services stopped in the background, and foreground services must say what they do.
             CallRewrite(
