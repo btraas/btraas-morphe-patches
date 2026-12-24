@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-01T10:54:31",
-  "description": "## [1.1.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.0.1...v1.1.0) (2026-12-01)\n\n### ✨ New Features\n\n* **Google Home:** Save event videos by default ([f390975](https://github.com/btraas/btraas-morphe-patches/commit/f390975255ffb06eb1da91316f14de82cc5dcec1))\n* **MyFitnessPal:** Always apply the unsupported sign-in notice ([71720ea](https://github.com/btraas/btraas-morphe-patches/commit/71720ea4caec40c710386a144db8f16e8aab1d94))\n* **Yahoo Fantasy:** Select GmsCore support by default ([1d1670a](https://github.com/btraas/btraas-morphe-patches/commit/1d1670a08bd5d2f48b33f8eebd4d9ea812ad7f45))",
-  "download_url": "https://github.com/btraas/btraas-morphe-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2026-12-24T06:22:53",
+  "description": "## [1.2.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-24)\n\n### ✨ New Features\n\n* **MyFitnessPal:** Add `Weight change`, `Weight chart` and `Goal weight date` patches ([e1f86ee](https://github.com/btraas/btraas-morphe-patches/commit/e1f86ee61702f7ed8ef851b6c4d6f8e7b8b7784b))\n\n### 🐛 Bug Fixes\n\n* **MyFitnessPal - Classic diary:** Show meal totals over 1,000 and entries with brackets in their name ([22a844d](https://github.com/btraas/btraas-morphe-patches/commit/22a844db7cfb1d11a16ce480713e410ddc05664a))\n* **MyFitnessPal:** Open food and exercise search from the diary after 30 minutes, instead of the dashboard ([a54004b](https://github.com/btraas/btraas-morphe-patches/commit/a54004bf3083b9ea3aa2a59a769ffc8a512da7d9))",
+  "download_url": "https://github.com/btraas/btraas-morphe-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.0"
+  "version": "1.2.0"
 }
