@@ -1,3 +1,13 @@
+## [1.4.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-24)
+
+### ✨ New Features
+
+* **Torque Lite:** Add patches for Torque Lite 1.2.22 ([e3522db](https://github.com/btraas/btraas-morphe-patches/commit/e3522dbd26e14365eec75ef5ab84d4add1ccb4a0))
+
+### 🐛 Bug Fixes
+
+* **Torque Pro:** Place the default dial layout in the safe area ([3497134](https://github.com/btraas/btraas-morphe-patches/commit/349713499b78819c465378c2586bc8816f611ec5))
+
 ## [1.3.0](https://github.com/btraas/btraas-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-24)
 
 ### ✨ New Features
